@@ -1,0 +1,33 @@
+import kotlin.Boolean;
+import kotlin.Int;
+
+CREATE TABLE category (
+    id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    desc TEXT NOT NULL,
+    photoUrl TEXT NOT NULL,
+    position INTEGER AS Int NOT NULL,
+    available INTEGER AS Boolean NOT NULL
+);
+
+-- noinspection UnusedQuery
+insert:
+INSERT INTO category(id, name, desc, photoUrl, position, available)
+VALUES (?,?,?,?,?,?);
+
+-- noinspection UnusedQuery
+update:
+UPDATE category SET
+name = :name,
+desc = :desc,
+photoUrl = :photoUrl,
+position = :position,
+available = :available
+WHERE id = :id;
+
+-- noinspection UnusedQuery
+upsert:
+INSERT OR REPLACE INTO category VALUES ?;
+
+all:
+SELECT * FROM category ORDER BY position ASC;

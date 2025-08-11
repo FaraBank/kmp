@@ -1,0 +1,38 @@
+import kotlin.Boolean;
+import kotlin.Int;
+
+CREATE TABLE product (
+    id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    desc TEXT NOT NULL,
+    fee INTEGER AS Int NOT NULL,
+    position INTEGER AS Int NOT NULL,
+    photoUrl TEXT NOT NULL,
+    available INTEGER AS Boolean NOT NULL,
+    categoryId INTEGER NOT NULL
+);
+
+-- noinspection UnusedQuery
+insert:
+INSERT INTO product VALUES ?;
+
+-- noinspection UnusedQuery
+update:
+UPDATE product SET
+name = :name,
+desc = :desc,
+fee = :fee,
+position = :position,
+photoUrl = :photoUrl,
+available = :available,
+categoryId = :categoryId
+WHERE id = :id;
+
+all:
+SELECT * FROM product ORDER BY position ASC;
+
+byCategory:
+SELECT * FROM product WHERE categoryId = ? ORDER BY position ASC;
+
+byId:
+SELECT * FROM product WHERE id = ? ORDER BY position ASC;
