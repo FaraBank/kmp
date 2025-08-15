@@ -1,13 +1,25 @@
 import kotlin.Boolean;
 import kotlin.Int;
 
-CREATE TABLE category (
+CREATE TABLE BankAccountEntity (
     id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    desc TEXT NOT NULL,
-    photoUrl TEXT NOT NULL,
-    position INTEGER AS Int NOT NULL,
-    available INTEGER AS Boolean NOT NULL
+	INTEGER Owner NOT NULL;
+	AccountTypes Type NOT NULL;
+	TEXT Name;
+	INTEGER Balance NOT NULL;
+	INTEGER BalanceAbsolute NOT NULL;
+	AccountStates State NOT NULL;
+	TEXT Number NOT NULL;
+	TEXT NumberOnly NOT NULL;
+	TEXT IBAN NOT NULL;
+	TEXT Card;
+	TEXT Pos;
+	TEXT CustomerID;
+	TEXT Comment;
+	kotlin.boolean SyncForced;
+	INTEGER SyncID;
+	BIGINT BalanceLastUpdate;
+	Banks Bank;
 );
 
 -- noinspection UnusedQuery
