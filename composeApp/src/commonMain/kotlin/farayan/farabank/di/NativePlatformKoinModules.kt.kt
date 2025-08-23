@@ -1,0 +1,44 @@
+package farayan.farabank.di
+
+import farayan.farabank.data.InMemoryMuseumStorage
+import farayan.farabank.data.KtorMuseumApi
+import farayan.farabank.data.MuseumApi
+import farayan.farabank.data.MuseumRepository
+import farayan.farabank.data.MuseumStorage
+import farayan.farabank.database.Database
+import farayan.farabank.screens.detail.DetailViewModel
+import farayan.farabank.screens.list.ListViewModel
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.ContentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
+import org.koin.dsl.module
+
+val commonModule: Module = module {
+    single {
+        val json = Json { ignoreUnknownKeys = true }
+        HttpClient {
+            install(ContentNegotiation) {
+                // TODO Fix API so it serves application/json
+                json(json, contentType = ContentType.Any)
+            }
+        }
+    }
+
+    single<MuseumApi> { KtorMuseumApi(get()) }
+    single<MuseumStorage> { InMemoryMuseumStorage() }
+    single {
+        MuseumRepository(get(), get()).apply {
+            initialize()
+        }
+    }
+    single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
+    factoryOf(::ListViewModel)
+    factoryOf(::DetailViewModel)
+}
+
+expect fun targetModule(): Module
+

@@ -1,0 +1,21 @@
+import kotlin.Boolean;
+import kotlin.Int;
+import kotlin.Long;
+
+CREATE TABLE BankAccountEntity (
+    id INTEGER NOT NULL,
+	personID INTEGER NOT NULL,
+	name TEXT,
+	balance INTEGER NOT NULL,
+	balanceAbsolute INTEGER NOT NULL,
+	displayableNumber TEXT NOT NULL,
+	number TEXT NOT NULL,
+	iban TEXT NOT NULL,
+	customerId TEXT,
+	comment TEXT,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	balanceLastUpdate INTEGER,
+	bankName TEXT,
+	bankSwiftCode TEXT
+);
