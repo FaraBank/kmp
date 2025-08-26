@@ -1,5 +1,6 @@
 package farayan.farabank.di
 
+import farayan.farabank.data.BankAccountRepo
 import farayan.farabank.data.InMemoryMuseumStorage
 import farayan.farabank.data.KtorMuseumApi
 import farayan.farabank.data.MuseumApi
@@ -35,9 +36,12 @@ val commonModule: Module = module {
             initialize()
         }
     }
-    single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     factoryOf(::ListViewModel)
     factoryOf(::DetailViewModel)
+
+    single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
+    single { get<Database>().bankAccountQueries }
+    single { BankAccountRepo(get ()) }
 }
 
 expect fun targetModule(): Module

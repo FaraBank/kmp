@@ -38,6 +38,9 @@ fun ListScreen(
     val objects by viewModel.objects.collectAsStateWithLifecycle()
 
     AnimatedContent(objects.isNotEmpty()) { objectsAvailable ->
+        Text(
+            text = viewModel.bankAccountsSize.toString()
+        )
         if (objectsAvailable) {
             ObjectGrid(
                 objects = objects,

@@ -19,3 +19,6 @@ CREATE TABLE BankAccountEntity (
 	bankName TEXT,
 	bankSwiftCode TEXT
 );
+
+list:
+SELECT * FROM BankAccountEntity;
