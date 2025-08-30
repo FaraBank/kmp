@@ -2,19 +2,19 @@ import kotlin.Boolean;
 
 CREATE TABLE InvoiceItemEntity (
     id INTEGER NOT NULL,
-	syncForced INTEGER AS Boolean,
-	globalId INTEGER,
-	created INTEGER,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER NOT NULL,
+	created INTEGER NOT NULL,
 	updated INTEGER,
 	deleted INTEGER,
-	invoiecId INTEGER,
-	productId INTEGER,
-	productName TEXT,
-	quantity REAL,
-	fee INTEGER,
-	discount INTEGER,
-	subtotal INTEGER,
-	vat INTEGER,
-	total INTEGER,
-	position INTEGER
+	invoiecId INTEGER NOT NULL,
+	productId INTEGER NOT NULL,
+	productName TEXT NOT NULL,
+	quantity REAL NOT NULL,
+	fee INTEGER NOT NULL,
+	discount INTEGER NOT NULL,
+	subtotal INTEGER NOT NULL,
+	vat INTEGER NOT NULL,
+	total INTEGER NOT NULL,
+	position INTEGER NOT NULL
 );

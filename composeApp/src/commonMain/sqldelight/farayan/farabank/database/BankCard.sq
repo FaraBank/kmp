@@ -2,14 +2,13 @@ import kotlin.Boolean;
 
 CREATE TABLE BankCardEntity (
     id INTEGER NOT NULL,
-	syncForced INTEGER AS Boolean,
-	globalId INTEGER,
-	created INTEGER,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER NOT NULL,
+	created INTEGER NOT NULL,
 	updated INTEGER,
 	deleted INTEGER,
-	currency TEXT,
-	name TEXT,
+	name TEXT NOT NULL,
 	number TEXT NOT NULL,
 	comment TEXT,
-	accountId INTEGER
+	accountId INTEGER NOT NULL
 );

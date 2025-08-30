@@ -1,17 +1,18 @@
 import kotlin.Boolean;
+import farayan.farabank.commons.Currencies;
 
 CREATE TABLE InvoiceEntity (
     id INTEGER NOT NULL,
-	syncForced INTEGER AS Boolean,
-	globalId INTEGER,
-	created INTEGER,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER NOT NULL,
+	created INTEGER NOT NULL,
 	updated INTEGER,
 	deleted INTEGER,
-	currency TEXT,
-	type TEXT,
-	subtotal INTEGER,
-	discount INTEGER,
-	vat INTEGER,
-	total INTEGER,
-	itemsCount INTEGER
+	currency TEXT AS Currencies NOT NULL,
+	type TEXT NOT NULL,
+	subtotal INTEGER NOT NULL,
+	discount INTEGER NOT NULL,
+	vat INTEGER NOT NULL,
+	total INTEGER NOT NULL,
+	itemsCount INTEGER NOT NULL
 );

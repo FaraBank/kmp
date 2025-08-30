@@ -1,0 +1,14 @@
+import kotlin.Boolean;
+import farayan.farabank.commons.MergeObjectTypes;
+
+CREATE TABLE MergeEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER,
+	created INTEGER NOT NULL,
+	updated INTEGER,
+	deleted INTEGER,
+	remainingObjectGlobalId INTEGER NOT NULL,
+	removingObjectGlobalId INTEGER NOT NULL,
+	objectType INTEGER AS MergeObjectTypes NOT NULL
+);
