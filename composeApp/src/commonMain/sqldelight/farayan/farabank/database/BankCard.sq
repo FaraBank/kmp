@@ -1,9 +1,7 @@
 import kotlin.Boolean;
-import kotlin.Int;
 
 CREATE TABLE BankCardEntity (
     id INTEGER NOT NULL,
-	owner INTEGER NOT NULL,
 	name TEXT,
 	number TEXT NOT NULL,
 	comment TEXT,

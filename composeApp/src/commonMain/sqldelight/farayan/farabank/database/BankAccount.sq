@@ -1,12 +1,10 @@
 import kotlin.Boolean;
-import kotlin.Int;
-import kotlin.Long;
 
 CREATE TABLE BankAccountEntity (
     id INTEGER NOT NULL,
-	personID INTEGER NOT NULL,
+	personId INTEGER NOT NULL,
 	name TEXT,
-	balance INTEGER NOT NULL,
+	balanceSigned INTEGER NOT NULL,
 	balanceAbsolute INTEGER NOT NULL,
 	displayableNumber TEXT NOT NULL,
 	number TEXT NOT NULL,
@@ -17,7 +15,8 @@ CREATE TABLE BankAccountEntity (
 	globalId INTEGER,
 	balanceLastUpdate INTEGER,
 	bankName TEXT,
-	bankSwiftCode TEXT
+	BIC TEXT,
+	currency TEXT
 );
 
 list:
