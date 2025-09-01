@@ -35,8 +35,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import farayan.farabank.data.MuseumObject
-import farayan.farabank.screens.EmptyScreenContent
 import farabank.composeapp.generated.resources.Res
 import farabank.composeapp.generated.resources.back
 import farabank.composeapp.generated.resources.label_artist
@@ -47,6 +45,8 @@ import farabank.composeapp.generated.resources.label_dimensions
 import farabank.composeapp.generated.resources.label_medium
 import farabank.composeapp.generated.resources.label_repository
 import farabank.composeapp.generated.resources.label_title
+import farayan.farabank.data.MuseumObject
+import farayan.farabank.screens.EmptyScreenContent
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 

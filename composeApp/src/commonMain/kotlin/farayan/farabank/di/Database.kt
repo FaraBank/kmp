@@ -8,11 +8,11 @@ import farayan.farabank.commons.Currencies
 import farayan.farabank.database.BankAccountEntity
 import farayan.farabank.database.Database
 
-expect class DatabaseDriverFactory{
+expect class DatabaseDriverFactory {
     fun createDriver(): SqlDriver
 }
 
-fun createDatabase(driverFactory: DatabaseDriverFactory): Database{
+fun createDatabase(driverFactory: DatabaseDriverFactory): Database {
     val driver = driverFactory.createDriver()
     val database = Database(driver, BankAccountEntity.Adapter(EnumColumnAdapter<Currencies>()))
 

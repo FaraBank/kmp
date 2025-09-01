@@ -14,6 +14,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
@@ -41,8 +42,17 @@ val commonModule: Module = module {
 
     single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     single { get<Database>().bankAccountQueries }
-    single { BankAccountRepo(get ()) }
+    single { BankAccountRepo(get()) }
 }
 
 expect fun targetModule(): Module
 
+@Suppress("unused")
+fun initKoin() {
+    startKoin {
+        modules(
+            commonModule,
+            targetModule(),
+        )
+    }
+}
