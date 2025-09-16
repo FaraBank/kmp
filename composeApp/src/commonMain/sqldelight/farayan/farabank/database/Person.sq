@@ -1,0 +1,30 @@
+import farayan.farabank.commons.Banks;
+import kotlin.Boolean;
+
+-- noinspection UnusedColumn
+CREATE TABLE PersonEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER,
+	updated INTEGER,
+	deleted INTEGER,
+	name TEXT NOT NULL,
+	nationalId TEXT NOT NULL,
+	economicId TEXT AS Banks NOT NULL,
+	phone TEXT,
+	mobile TEXT,
+	address TEXT,
+	comment TEXT,
+	photo TEXT,
+	photoLastUpdate TEXT,
+	photoHash TEXT,
+	balanceAbsolute TEXT,
+	balanceSigned TEXT,
+	initialBalance TEXT,
+	initialBalanceInstant TEXT
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM PayamakPatternEntity;

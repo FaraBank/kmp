@@ -1,0 +1,32 @@
+import farayan.farabank.commons.Banks;
+import farayan.farabank.commons.PayamakPatternLinePosition;
+import kotlin.Boolean;
+
+-- noinspection UnusedColumn
+CREATE TABLE PayamakPatternEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER,
+	updated INTEGER,
+	deleted INTEGER,
+	pattern TEXT NOT NULL,
+	origins TEXT NOT NULL,
+	bank TEXT AS Banks NOT NULL,
+	accountNumber TEXT AS PayamakPatternLinePosition,
+	amount TEXT AS PayamakPatternLinePosition,
+	remained TEXT AS PayamakPatternLinePosition,
+	year TEXT AS PayamakPatternLinePosition,
+	month TEXT AS PayamakPatternLinePosition,
+	day TEXT AS PayamakPatternLinePosition,
+	hour TEXT AS PayamakPatternLinePosition,
+	minute TEXT AS PayamakPatternLinePosition,
+	second TEXT AS PayamakPatternLinePosition,
+	code TEXT AS PayamakPatternLinePosition,
+	type TEXT AS PayamakPatternLinePosition,
+	method TEXT AS PayamakPatternLinePosition
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM PayamakPatternEntity;

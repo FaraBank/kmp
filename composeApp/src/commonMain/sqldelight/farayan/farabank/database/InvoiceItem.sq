@@ -1,5 +1,6 @@
 import kotlin.Boolean;
 
+-- noinspection UnusedColumn
 CREATE TABLE InvoiceItemEntity (
     id INTEGER NOT NULL,
 	syncForced INTEGER AS Boolean NOT NULL,
@@ -7,7 +8,7 @@ CREATE TABLE InvoiceItemEntity (
 	created INTEGER NOT NULL,
 	updated INTEGER,
 	deleted INTEGER,
-	invoiecId INTEGER NOT NULL,
+	invoiceId INTEGER NOT NULL,
 	productId INTEGER NOT NULL,
 	productName TEXT NOT NULL,
 	quantity REAL NOT NULL,
