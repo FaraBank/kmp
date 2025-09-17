@@ -1,0 +1,17 @@
+import kotlin.Boolean;
+
+-- noinspection UnusedColumn
+CREATE TABLE PosEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER NOT NULL,
+	updated INTEGER,
+	deleted INTEGER,
+	personId INTEGER NOT NULL,
+	terminalId TEXT NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM PosEntity;

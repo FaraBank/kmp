@@ -1,0 +1,21 @@
+import farayan.farabank.commons.RelationTypes;
+import kotlin.Boolean;
+
+-- noinspection UnusedColumn
+CREATE TABLE RelationEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER NOT NULL,
+	updated INTEGER,
+	deleted INTEGER,
+	invoiceId INTEGER,
+	witdrawId INTEGER NOT NULL,
+	depositId INTEGER NOT NULL,
+	type INTEGER AS RelationTypes NOT NULL,
+	Amount TEXT NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM RelationEntity;
