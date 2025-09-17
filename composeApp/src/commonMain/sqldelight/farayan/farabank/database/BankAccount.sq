@@ -1,13 +1,15 @@
-import kotlin.Boolean;
 import farayan.farabank.commons.Currencies;
+import kotlin.Boolean;
+import kotlin.time.Instant;
 
-CREATE TABLE BankAccountEntity (
+-- noinspection UnusedColumn
+CREATE TABLE bankAccountEntity (
     id INTEGER NOT NULL,
 	syncForced INTEGER AS Boolean,
 	globalId INTEGER,
-	created INTEGER,
-	updated INTEGER,
-	deleted INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
 	currency TEXT AS Currencies NOT NULL,
 	name TEXT,
 	balanceSigned INTEGER NOT NULL,
@@ -23,4 +25,4 @@ CREATE TABLE BankAccountEntity (
 );
 
 list:
-SELECT * FROM BankAccountEntity;
+SELECT * FROM bankAccountEntity;

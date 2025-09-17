@@ -1,15 +1,16 @@
 import farayan.farabank.commons.Banks;
 import farayan.farabank.commons.PayamakPatternLinePosition;
 import kotlin.Boolean;
+import kotlin.time.Instant;
 
 -- noinspection UnusedColumn
-CREATE TABLE PayamakPatternEntity (
+CREATE TABLE payamakPatternEntity (
     id INTEGER NOT NULL,
 	syncForced INTEGER AS Boolean,
 	globalId INTEGER,
-	created INTEGER,
-	updated INTEGER,
-	deleted INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
 	pattern TEXT NOT NULL,
 	origins TEXT NOT NULL,
 	bank TEXT AS Banks NOT NULL,
@@ -29,4 +30,4 @@ CREATE TABLE PayamakPatternEntity (
 
 -- noinspection UnusedQuery
 list:
-SELECT * FROM PayamakPatternEntity;
+SELECT * FROM payamakPatternEntity;

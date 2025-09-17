@@ -17,6 +17,15 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_21)
         }
     }
+    targets.all {
+        compilations.all {
+            compileTaskProvider.configure {
+                compilerOptions {
+                    freeCompilerArgs.add("-opt-in=kotlin.time.ExperimentalTime")
+                }
+            }
+        }
+    }
 
     listOf(
         iosX64(),
@@ -39,9 +48,10 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqldelight.native.driver)
-
         }
         commonMain.dependencies {
+            implementation(libs.bignum)
+
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)

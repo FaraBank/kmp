@@ -1,14 +1,20 @@
 import kotlin.Boolean;
+import kotlin.time.Instant;
 
-CREATE TABLE BankCardEntity (
+-- noinspection UnusedColumn
+CREATE TABLE bankCardEntity (
     id INTEGER NOT NULL,
 	syncForced INTEGER AS Boolean NOT NULL,
 	globalId INTEGER NOT NULL,
-	created INTEGER NOT NULL,
-	updated INTEGER,
-	deleted INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
 	name TEXT NOT NULL,
 	number TEXT NOT NULL,
 	comment TEXT,
 	accountId INTEGER NOT NULL
 );
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM bankCardEntity;

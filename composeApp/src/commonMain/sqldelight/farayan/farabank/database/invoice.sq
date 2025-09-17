@@ -1,13 +1,15 @@
-import kotlin.Boolean;
 import farayan.farabank.commons.Currencies;
+import kotlin.Boolean;
+import kotlin.time.Instant;
 
-CREATE TABLE InvoiceEntity (
+-- noinspection UnusedColumn
+CREATE TABLE invoiceEntity (
     id INTEGER NOT NULL,
 	syncForced INTEGER AS Boolean NOT NULL,
 	globalId INTEGER NOT NULL,
-	created INTEGER NOT NULL,
-	updated INTEGER,
-	deleted INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
 	currency TEXT AS Currencies NOT NULL,
 	type TEXT NOT NULL,
 	subtotal INTEGER NOT NULL,
@@ -16,3 +18,7 @@ CREATE TABLE InvoiceEntity (
 	total INTEGER NOT NULL,
 	itemsCount INTEGER NOT NULL
 );
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM invoiceEntity;
