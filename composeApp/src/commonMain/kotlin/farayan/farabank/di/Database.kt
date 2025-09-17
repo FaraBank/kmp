@@ -22,25 +22,25 @@ fun createDatabase(driverFactory: DatabaseDriverFactory): Database {
         BankAccountEntity.Adapter(EnumColumnAdapter<Currencies>()),
         PayamakPatternEntity.Adapter(
             EnumColumnAdapter<Banks>(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
-            PayamakPatternLinePositionColumnAdapter(),
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
+            PayamakPatternLinePositionColumnAdapter,
         ),
     )
 
     return database
 }
 
-class PayamakPatternLinePositionColumnAdapter(): ColumnAdapter<PayamakPatternLinePosition, String>{
+object PayamakPatternLinePositionColumnAdapter: ColumnAdapter<PayamakPatternLinePosition, String>{
     override fun decode(databaseValue: String): PayamakPatternLinePosition {
         databaseValue.split(",").apply {
             return PayamakPatternLinePosition(this[0].toInt(), this[1].toInt())
