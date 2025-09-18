@@ -25,7 +25,6 @@ import farayan.farabank.database.PersonEntity
 import farayan.farabank.database.PosEntity
 import farayan.farabank.database.RelationEntity
 import farayan.farabank.database.TransactionEntity
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 expect class DatabaseDriverFactory {
@@ -131,7 +130,6 @@ object PayamakPatternLinePositionColumnAdapter : ColumnAdapter<PayamakPatternLin
     }
 }
 
-@OptIn(ExperimentalTime::class)
 object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
     override fun decode(databaseValue: Long): Instant {
         return Instant.fromEpochMilliseconds(databaseValue)
