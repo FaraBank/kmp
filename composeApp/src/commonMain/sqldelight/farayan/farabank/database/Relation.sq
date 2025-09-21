@@ -1,0 +1,23 @@
+import farayan.farabank.commons.RelationTypes;
+import com.ionspin.kotlin.bignum.decimal.BigDecimal;
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE relationEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	invoiceId INTEGER,
+	withdrawId INTEGER NOT NULL,
+	depositId INTEGER NOT NULL,
+	type TEXT AS RelationTypes NOT NULL,
+	amount TEXT AS BigDecimal NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM relationEntity;

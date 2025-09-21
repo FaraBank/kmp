@@ -1,0 +1,26 @@
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE invoiceItemEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER NOT NULL,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	invoiceId INTEGER NOT NULL,
+	productId INTEGER NOT NULL,
+	productName TEXT NOT NULL,
+	quantity REAL NOT NULL,
+	fee INTEGER NOT NULL,
+	discount INTEGER NOT NULL,
+	subtotal INTEGER NOT NULL,
+	vat INTEGER NOT NULL,
+	total INTEGER NOT NULL,
+	position INTEGER NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM invoiceItemEntity;

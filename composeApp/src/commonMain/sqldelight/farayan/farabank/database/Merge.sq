@@ -1,0 +1,21 @@
+import farayan.farabank.commons.MergeObjectTypes;
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE mergeEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean NOT NULL,
+	globalId INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	remainingObjectGlobalId INTEGER NOT NULL,
+	removingObjectGlobalId INTEGER NOT NULL,
+	objectType TEXT AS MergeObjectTypes NOT NULL
+);
+
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM mergeEntity;

@@ -1,0 +1,30 @@
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE personEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	name TEXT NOT NULL,
+	nationalId TEXT,
+	economicId TEXT,
+	phone TEXT,
+	mobile TEXT,
+	address TEXT,
+	comment TEXT,
+	photo TEXT,
+	photoLastUpdate TEXT,
+	photoHash TEXT,
+	balanceAbsolute TEXT,
+	balanceSigned TEXT,
+	initialBalance TEXT,
+	initialBalanceInstant TEXT
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM personEntity;

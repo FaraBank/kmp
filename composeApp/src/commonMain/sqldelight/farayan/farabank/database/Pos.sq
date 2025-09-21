@@ -1,0 +1,18 @@
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE posEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	personId INTEGER NOT NULL,
+	terminalId TEXT NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM posEntity;
