@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -8,6 +11,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.openapi.generator)
 }
 
 kotlin {
@@ -72,9 +76,47 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.sqldelight.primitive.adapters)
-
+            implementation(libs.kotlinx.datetime)
+        }
+        commonMain {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/commonMain/kotlin"))
         }
     }
+}
+
+val openApiGet by tasks.registering {
+    group = "openapi"
+    description = "Downloads the Swagger JSON file from the local server"
+    val outputFile = file("swagger/PublicVersion1.json")
+    inputs.property("url", "http://localhost:10000/swagger/Version1Public/swagger.json")
+    outputs.file(outputFile)
+
+    doLast {
+        val uri = URI.create("http://localhost:10000/swagger/Version1Public/swagger.json")
+        outputFile.parentFile.mkdirs()
+        uri.toURL().openStream().use { input ->
+            Files.copy(input, outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+openApiGenerate {
+    generatorName.set("kotlin")
+    library.set("multiplatform")
+    inputSpec.set(layout.projectDirectory.file("swagger/PublicVersion1.json").asFile.absolutePath)
+    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.absolutePath)
+    packageName.set("farayan.farabank.api")
+    apiPackage.set("farayan.farabank.api.endpoints")
+    modelPackage.set("farayan.farabank.api.models")
+    configOptions.set(mapOf(
+        "serializationLibrary" to "kotlinx_serialization",
+        "enumPropertyNaming" to "UPPERCASE",
+        "dateLibrary" to "kotlinx-datetime"
+    ))
+}
+
+tasks.openApiGenerate {
+    dependsOn(openApiGet)
 }
 
 android {
