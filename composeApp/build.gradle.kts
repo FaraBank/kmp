@@ -1,4 +1,7 @@
+@file:OptIn(ExperimentalWasmDsl::class)
+
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.URI
 import java.nio.file.Files
@@ -21,6 +24,12 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_21)
         }
     }
+
+    wasmJs {
+        browser()
+        binaries.executable()
+    }
+
     targets.all {
         compilations.all {
             compileTaskProvider.configure {
@@ -49,6 +58,11 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.sqldelight.android.driver)
         }
+
+        wasmJsMain.dependencies {
+            // Web-specific dependencies
+        }
+
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqldelight.native.driver)
@@ -121,7 +135,7 @@ tasks.openApiGenerate {
 
 android {
     namespace = "farayan.farabank"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "farayan.farabank"
