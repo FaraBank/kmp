@@ -1,4 +1,4 @@
-package farayan.farabank.contracts
+package farayan.farabank.modules.authentication
 
 interface TokenStorageContract {
     suspend fun getAccessToken(): String?

@@ -1,9 +1,7 @@
-package farayan.farabank.impls
+package farayan.farabank.modules.authentication
 
 import farayan.farabank.api.models.LoggedInUser
 import farayan.farabank.commons.SessionState
-import farayan.farabank.contracts.SessionManagerContract
-import farayan.farabank.contracts.TokenStorageContract
 
 class SessionManagerService(private val tokenStorageProvider: TokenStorageContract) : SessionManagerContract {
     override suspend fun status(): SessionState {

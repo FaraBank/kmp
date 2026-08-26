@@ -3,7 +3,7 @@ package farayan.farabank.vm
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import farayan.farabank.commons.SessionState
-import farayan.farabank.contracts.SessionManagerContract
+import farayan.farabank.modules.authentication.SessionManagerContract
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

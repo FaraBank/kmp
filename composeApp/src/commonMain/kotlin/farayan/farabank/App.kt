@@ -6,22 +6,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.LoadingScreen
 import farayan.farabank.modules.authentication.LoginScreen
 import farayan.farabank.vm.AppViewModel
-import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
-
-@Serializable
-object AuthenticationLoading
-
-@Serializable
-object AuthenticationLogin
 
 @Composable
 fun App() {
@@ -33,12 +28,38 @@ fun App() {
     ) {
         Surface {
             val navController: NavHostController = rememberNavController()
-            NavHost(navController = navController, startDestination = AuthenticationLoading) {
-                composable<AuthenticationLoading> {
+            NavHost(navController = navController, startDestination = NavigationPaths.AuthenticationLoading) {
+                composable<NavigationPaths.AuthenticationLoading> {
                     LoadingScreen()
                 }
-                composable<AuthenticationLogin> {
+                composable<NavigationPaths.Login> {
                     LoginScreen()
+                }
+                composable<NavigationPaths.Home> {
+                    HomeScreen()
+                }
+            }
+
+            LaunchedEffect(state) {
+                when (state.value) {
+                    is SessionState.Loading -> {
+                        navController.navigate(NavigationPaths.AuthenticationLoading) {
+                            popUpTo(0)
+                        }
+                    }
+
+                    is SessionState.AuthenticationNeeded -> {
+                        navController.navigate(NavigationPaths.Login) {
+                            popUpTo(0)
+                        }
+                    }
+
+                    is SessionState.Authenticated -> {
+                        navController.navigate(NavigationPaths.Home) {
+                            popUpTo(0)
+                        }
+                    }
+                    else -> {}
                 }
             }
         }

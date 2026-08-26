@@ -1,6 +1,6 @@
 package farayan.farabank.di
 
-import farayan.farabank.contracts.TokenStorageContract
+import farayan.farabank.modules.authentication.TokenStorageContract
 import farayan.farabank.impls.AndroidTokenStorage
 import org.koin.core.module.Module
 import org.koin.dsl.module
