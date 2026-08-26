@@ -4,15 +4,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.core.content.edit
+import farayan.farabank.contracts.TokenStorageContract
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import android.util.Base64
-import farayan.farabank.contracts.TokenStorageContract
-import androidx.core.content.edit
 
 class AndroidTokenStorage(
     context: Context
@@ -34,6 +34,12 @@ class AndroidTokenStorage(
         preferences.edit {
             putString(TOKEN_KEY, encrypted)
         }
+    }
+
+    override suspend fun getAccessToken(): String? {
+        val encrypted = preferences.getString(TOKEN_KEY, null) ?: return null
+
+        return decrypt(encrypted)
     }
 
     override suspend fun getRefreshToken(): String? {

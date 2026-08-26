@@ -1,5 +1,6 @@
 package farayan.farabank.di
 
+import farayan.farabank.contracts.SessionManagerContract
 import farayan.farabank.data.BankAccountRepo
 import farayan.farabank.data.InMemoryMuseumStorage
 import farayan.farabank.data.KtorMuseumApi
@@ -7,8 +8,10 @@ import farayan.farabank.data.MuseumApi
 import farayan.farabank.data.MuseumRepository
 import farayan.farabank.data.MuseumStorage
 import farayan.farabank.database.Database
+import farayan.farabank.impls.SessionManagerService
 import farayan.farabank.screens.detail.DetailViewModel
 import farayan.farabank.screens.list.ListViewModel
+import farayan.farabank.vm.AppViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
@@ -17,6 +20,7 @@ import kotlinx.serialization.json.Json
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val commonModule: Module = module {
@@ -43,6 +47,10 @@ val commonModule: Module = module {
     single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     single { get<Database>().bankAccountQueries }
     single { BankAccountRepo(get()) }
+    single<SessionManagerContract> { SessionManagerService(get()) }
+    viewModel {
+        AppViewModel(get())
+    }
 }
 
 expect fun targetModule(): Module

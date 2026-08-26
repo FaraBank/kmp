@@ -1,13 +1,24 @@
 package farayan.farabank.impls
 
+import farayan.farabank.api.models.LoggedInUser
 import farayan.farabank.commons.SessionState
 import farayan.farabank.contracts.SessionManagerContract
 import farayan.farabank.contracts.TokenStorageContract
-import kotlinx.coroutines.flow.StateFlow
 
-class SessionManagerService(tokenStorageProvider: TokenStorageContract, override val state: StateFlow<SessionState>) : SessionManagerContract {
+class SessionManagerService(private val tokenStorageProvider: TokenStorageContract) : SessionManagerContract {
     override suspend fun status(): SessionState {
-        TODO("Not yet implemented")
+        val accessToken = tokenStorageProvider.getAccessToken()
+        val refreshToken = tokenStorageProvider.getRefreshToken()
+        if (accessToken.isNullOrBlank() && refreshToken.isNullOrBlank()) {
+            return SessionState.AuthenticationNeeded
+        }
+        if (accessToken.isNullOrBlank() && refreshToken?.isNotBlank() == true) {
+            return SessionState.RefreshNeeded
+        }
+        return SessionState.Authenticated(
+            LoggedInUser("", "", "", "", null),
+            accessToken = accessToken!!
+        )
     }
 
     override suspend fun refresh() {

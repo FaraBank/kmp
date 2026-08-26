@@ -1,12 +1,8 @@
 package farayan.farabank.vm
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import farayan.farabank.commons.SessionState
-import farayan.farabank.commons.SessionState.Loading
 import farayan.farabank.contracts.SessionManagerContract
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

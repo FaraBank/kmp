@@ -17,6 +17,9 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven {
+            url = uri("/Volumes/989123430412/LocalCache/GoogleMaven/")
+        }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")

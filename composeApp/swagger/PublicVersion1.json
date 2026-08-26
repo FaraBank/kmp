@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "FaraBank Version 1 for Public",
-    "description": "Built at [**Monday, August 17, 2026 8:25:24 AM (UTC)**]. Build hash: [***Unavailable***], Commit hash: [***6e4a8fa***].",
+    "description": "Built at [**Wednesday, August 26, 2026 4:28:03 PM (UTC)**]. Build hash: [***Unavailable***], Commit hash: [***c4bc8e7***].",
     "version": "v1/Public"
   },
   "paths": {

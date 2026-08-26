@@ -6,26 +6,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
+import farayan.farabank.modules.authentication.LoadingScreen
 import farayan.farabank.modules.authentication.LoginScreen
-import farayan.farabank.screens.detail.DetailScreen
-import farayan.farabank.screens.list.ListScreen
 import farayan.farabank.vm.AppViewModel
 import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
 
 @Serializable
-object Login
+object AuthenticationLoading
+
+@Serializable
+object AuthenticationLogin
 
 @Composable
 fun App() {
-    val viewModel = remember { AppViewModel() }
+    val viewModel: AppViewModel = koinViewModel()
     val state = viewModel.sessionState.collectAsStateWithLifecycle()
 
     MaterialTheme(
@@ -33,8 +33,11 @@ fun App() {
     ) {
         Surface {
             val navController: NavHostController = rememberNavController()
-            NavHost(navController = navController, startDestination = Login) {
-                composable<Login> {
+            NavHost(navController = navController, startDestination = AuthenticationLoading) {
+                composable<AuthenticationLoading> {
+                    LoadingScreen()
+                }
+                composable<AuthenticationLogin> {
                     LoginScreen()
                 }
             }
