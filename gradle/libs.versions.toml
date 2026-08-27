@@ -7,6 +7,7 @@ coil = "3.3.0"
 compose-multiplatform = "1.9.0"
 koin = "4.1.1"
 kotlin = "2.2.20"
+ksafe = "3.1.0"
 ktor = "3.3.0"
 materialIconsCore = "1.7.3"
 navigationCompose = "2.9.0"
@@ -17,6 +18,9 @@ kotlinx-datetime = "0.6.1"
 
 [libraries]
 bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
+ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
+ksafe-biometrics = { module = "eu.anifantakis:ksafe-biometrics", version.ref = "ksafe" }
+ksafe-compose = { module = "eu.anifantakis:ksafe-compose", version.ref = "ksafe" }
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androidx-ui-tooling" }
