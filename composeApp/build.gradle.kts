@@ -26,6 +26,15 @@ kotlin {
     }
 
     wasmJs {
+        browser(){
+            commonWebpackConfig {
+                outputFileName = "composeApp.js"
+            }
+        }
+        binaries.executable()
+    }
+
+    js(IR) {
         browser()
         binaries.executable()
     }
