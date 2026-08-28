@@ -10,8 +10,7 @@ import java.nio.file.StandardCopyOption
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.androidKmpApp)
+    alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
@@ -20,7 +19,15 @@ plugins {
 }
 
 kotlin {
-    androidTarget {
+    androidLibrary {
+        namespace = "farayan.farabank.shared"
+        compileSdk = 37
+        minSdk = 24
+
+        androidResources {
+            enable = true
+        }
+
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
@@ -149,42 +156,10 @@ tasks.openApiGenerate {
     dependsOn(openApiGet)
 }
 
-android {
-    namespace = "farayan.farabank"
-    compileSdk = 37
-
-    defaultConfig {
-        applicationId = "farayan.farabank"
-        minSdk = 24
-        //noinspection OldTargetApi
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-}
-
-dependencies {
-    debugImplementation(libs.androidx.compose.ui.tooling)
-}
 sqldelight {
     databases {
         create("Database") {
             packageName.set("farayan.farabank.database")
-            generateAsync.set(true)
         }
     }
 }
