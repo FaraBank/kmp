@@ -3,6 +3,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinJsTargetDsl
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -10,6 +11,7 @@ import java.nio.file.StandardCopyOption
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidApplication)
+    alias(libs.plugins.androidKmpApp)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
@@ -34,7 +36,7 @@ kotlin {
         binaries.executable()
     }
 
-    js(IR) {
+    js {
         browser()
         binaries.executable()
     }
@@ -50,7 +52,6 @@ kotlin {
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -69,7 +70,13 @@ kotlin {
         }
 
         wasmJsMain.dependencies {
-            // Web-specific dependencies
+            implementation(libs.web.worker.driver)
+        }
+
+        jsMain.dependencies {
+            implementation(libs.web.worker.driver)
+            implementation(devNpm("copy-webpack-plugin", "9.1.0"))
+            implementation(npm("sql.js", "1.8.0"))
         }
 
         iosMain.dependencies {
@@ -177,6 +184,7 @@ sqldelight {
     databases {
         create("Database") {
             packageName.set("farayan.farabank.database")
+            generateAsync.set(true)
         }
     }
 }

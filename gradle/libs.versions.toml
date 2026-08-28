@@ -1,20 +1,21 @@
 [versions]
-agp = "8.13.0"
-androidx-activityCompose = "1.11.0"
-androidx-ui-tooling = "1.9.1"
+agp = "9.3.2"
+androidx-activityCompose = "1.13.0"
+androidx-ui-tooling = "1.12.0"
 bignum = "0.3.10"
-coil = "3.3.0"
-compose-multiplatform = "1.9.0"
-koin = "4.1.1"
-kotlin = "2.2.20"
+coil = "3.6.0"
+compose-multiplatform = "1.12.0"
+koin = "4.2.2"
+kotlin = "2.4.10"
 ksafe = "3.1.0"
-ktor = "3.3.0"
+ktor = "3.5.2"
 materialIconsCore = "1.7.3"
-navigationCompose = "2.9.0"
-lifecycleCompose = "2.9.4"
-sqldelight = "2.1.0"
-openapi-generator = "7.10.0"
-kotlinx-datetime = "0.6.1"
+navigationCompose = "2.9.2"
+lifecycleCompose = "2.11.0"
+sqldelight = "2.3.2"
+openapi-generator = "7.25.0"
+kotlinx-datetime = "0.8.0"
+webWorkerDriver = "2.3.2"
 
 [libraries]
 bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
@@ -40,6 +41,7 @@ sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", versi
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 sqldelight-primitive-adapters = { module = "app.cash.sqldelight:primitive-adapters", version.ref = "sqldelight" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+web-worker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "webWorkerDriver" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
