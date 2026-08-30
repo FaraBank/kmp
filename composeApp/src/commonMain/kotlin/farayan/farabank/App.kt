@@ -38,7 +38,7 @@ fun App() {
                     LoadingScreen()
                 }
                 composable<NavigationPaths.Login> {
-                    LoginScreen()
+                    LoginScreen(viewModel)
                 }
                 composable<NavigationPaths.Home> {
                     HomeScreen()

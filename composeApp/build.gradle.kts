@@ -46,6 +46,7 @@ kotlin {
     js {
         browser()
         binaries.executable()
+        generateTypeScriptDefinitions()
     }
 
     targets.all {
@@ -83,6 +84,7 @@ kotlin {
         jsMain.dependencies {
             implementation(libs.web.worker.driver)
             implementation(devNpm("copy-webpack-plugin", "9.1.0"))
+            implementation(npm("@cashapp/sqldelight-sqljs-worker", "2.3.2"))
             implementation(npm("sql.js", "1.8.0"))
         }
 
@@ -125,11 +127,11 @@ val openApiGet by tasks.registering {
     group = "openapi"
     description = "Downloads the Swagger JSON file from the local server"
     val outputFile = file("swagger/PublicVersion1.json")
-    inputs.property("url", "http://localhost:10000/swagger/Version1Public/swagger.json")
+    inputs.property("url", "http://localhost:30000/swagger/Version1Public/swagger.json")
     outputs.file(outputFile)
 
     doLast {
-        val uri = URI.create("http://localhost:10000/swagger/Version1Public/swagger.json")
+        val uri = URI.create("http://localhost:30000/swagger/Version1Public/swagger.json")
         outputFile.parentFile.mkdirs()
         uri.toURL().openStream().use { input ->
             Files.copy(input, outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING)

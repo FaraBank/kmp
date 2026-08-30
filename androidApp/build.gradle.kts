@@ -16,6 +16,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["appAuthRedirectScheme"] = "farabank"
     }
 
     buildTypes {
@@ -45,4 +46,5 @@ dependencies {
     implementation(compose.foundation)
     implementation(compose.runtime)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.appauth)
 }

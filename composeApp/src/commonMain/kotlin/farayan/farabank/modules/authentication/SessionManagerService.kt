@@ -3,7 +3,11 @@ package farayan.farabank.modules.authentication
 import farayan.farabank.api.models.LoggedInUser
 import farayan.farabank.commons.SessionState
 
-class SessionManagerService(private val tokenStorageProvider: TokenStorageContract) : SessionManagerContract {
+class SessionManagerService(
+    private val keycloakAuth: KeycloakAuth,
+    private val tokenStorageProvider: TokenStorageContract,
+) : SessionManagerContract {
+
     override suspend fun status(): SessionState {
         val accessToken = tokenStorageProvider.getAccessToken()
         val refreshToken = tokenStorageProvider.getRefreshToken()
@@ -24,7 +28,7 @@ class SessionManagerService(private val tokenStorageProvider: TokenStorageContra
     }
 
     override suspend fun login() {
-        TODO("Not yet implemented")
+        keycloakAuth.loginStart();
     }
 
     override suspend fun logout() {

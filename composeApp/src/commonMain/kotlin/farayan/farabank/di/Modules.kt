@@ -47,7 +47,7 @@ val commonModule: Module = module {
     single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     single { get<Database>().bankAccountQueries }
     single { BankAccountRepo(get()) }
-    single<SessionManagerContract> { SessionManagerService(get()) }
+    single<SessionManagerContract> { SessionManagerService(get(), get()) }
     viewModel {
         AppViewModel(get())
     }
