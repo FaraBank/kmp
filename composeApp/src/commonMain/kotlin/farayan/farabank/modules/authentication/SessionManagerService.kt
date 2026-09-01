@@ -9,6 +9,7 @@ class SessionManagerService(
 ) : SessionManagerContract {
 
     override suspend fun status(): SessionState {
+        val sessionState = keycloakAuth.state()
         val accessToken = tokenStorageProvider.getAccessToken()
         val refreshToken = tokenStorageProvider.getRefreshToken()
         if (accessToken.isNullOrBlank() && refreshToken.isNullOrBlank()) {

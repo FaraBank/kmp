@@ -1,13 +1,11 @@
 package farayan.farabank.modules.auth
 
-import farayan.farabank.modules.authentication.KeycloakAuth
-
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import farayan.farabank.MainActivity
+import farayan.farabank.modules.authentication.KeycloakAuth
 import kotlinx.coroutines.suspendCancellableCoroutine
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationRequest
@@ -17,6 +15,9 @@ import net.openid.appauth.CodeVerifierUtil
 import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.TokenRequest
 import net.openid.appauth.TokenResponse
+import net.openid.appauth.connectivity.ConnectionBuilder
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -24,7 +25,7 @@ import kotlin.coroutines.resumeWithException
 class AndroidKeycloakAuth(
     private val context: Context
 ) : KeycloakAuth {
-    private val issuer = "https://localhost:39999/realms/fb".toUri()
+    private val issuer = "http://10.0.2.2:10011/realms/fb".toUri()
 
     private val clientId = "Android"
 
@@ -62,23 +63,23 @@ class AndroidKeycloakAuth(
         )
     }
 
+    override suspend fun state() {
+
+    }
+
     private suspend fun getConfig(): AuthorizationServiceConfiguration =
         suspendCancellableCoroutine { continuation ->
-
             AuthorizationServiceConfiguration.fetchFromIssuer(
-                issuer
-            ) { configuration, ex ->
-
-                if (configuration != null) {
-                    continuation.resume(configuration)
-                } else {
-                    continuation.resumeWithException(
-                        ex ?: Exception(
-                            "Unable to obtain Keycloak configuration"
-                        )
-                    )
-                }
-            }
+                issuer,
+                { configuration, ex ->
+                    if (configuration != null) {
+                        continuation.resume(configuration)
+                    } else {
+                        continuation.resumeWithException(ex ?: Exception("Unable to obtain Keycloak configuration"))
+                    }
+                },
+                connectionBuilder
+            )
         }
 
     private suspend fun exchangeCode(
@@ -153,6 +154,8 @@ class AndroidKeycloakAuth(
             }
         }
     }
+
+    val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
 }
 
 data class AuthorizationResponseData(
