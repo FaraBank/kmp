@@ -1,11 +1,10 @@
 package farayan.farabank.di
 
-import farayan.farabank.modules.auth.AndroidKeycloakAuth
-import farayan.farabank.modules.authentication.KeycloakAuth
-import org.koin.android.ext.android.get
+import farayan.farabank.modules.auth.AndroidAuthenticationService
+import farayan.farabank.modules.authentication.AuthenticationContract
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 fun appModule(): Module = module {
-    single<KeycloakAuth> { AndroidKeycloakAuth(get()) }
+    single<AuthenticationContract> { AndroidAuthenticationService(get()) }
 }

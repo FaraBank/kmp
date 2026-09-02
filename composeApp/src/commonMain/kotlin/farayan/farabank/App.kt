@@ -33,11 +33,11 @@ fun App() {
     ) {
         Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(5.dp)) {
             val navController: NavHostController = rememberNavController()
-            NavHost(navController = navController, startDestination = NavigationPaths.AuthenticationLoading) {
-                composable<NavigationPaths.AuthenticationLoading> {
+            NavHost(navController = navController, startDestination = NavigationPaths.Preparing) {
+                composable<NavigationPaths.Preparing> {
                     LoadingScreen()
                 }
-                composable<NavigationPaths.Login> {
+                composable<NavigationPaths.Authenticating> {
                     LoginScreen(viewModel)
                 }
                 composable<NavigationPaths.Home> {
@@ -47,14 +47,9 @@ fun App() {
 
             LaunchedEffect(state) {
                 when (state.value) {
-                    is SessionState.Loading -> {
-                        navController.navigate(NavigationPaths.AuthenticationLoading) {
-                            popUpTo(0)
-                        }
-                    }
 
-                    is SessionState.AuthenticationNeeded -> {
-                        navController.navigate(NavigationPaths.Login) {
+                    is SessionState.Unauthenticated -> {
+                        navController.navigate(NavigationPaths.Authenticating) {
                             popUpTo(0)
                         }
                     }
@@ -64,7 +59,12 @@ fun App() {
                             popUpTo(0)
                         }
                     }
-                    else -> {}
+
+                    else -> {
+                        navController.navigate(NavigationPaths.Preparing) {
+                            popUpTo(0)
+                        }
+                    }
                 }
             }
         }

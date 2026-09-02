@@ -1,6 +1,5 @@
 package farayan.farabank.di
 
-import farayan.farabank.modules.authentication.SessionManagerContract
 import farayan.farabank.data.BankAccountRepo
 import farayan.farabank.data.InMemoryMuseumStorage
 import farayan.farabank.data.KtorMuseumApi
@@ -8,7 +7,6 @@ import farayan.farabank.data.MuseumApi
 import farayan.farabank.data.MuseumRepository
 import farayan.farabank.data.MuseumStorage
 import farayan.farabank.database.Database
-import farayan.farabank.modules.authentication.SessionManagerService
 import farayan.farabank.screens.detail.DetailViewModel
 import farayan.farabank.screens.list.ListViewModel
 import farayan.farabank.vm.AppViewModel
@@ -47,7 +45,6 @@ val commonModule: Module = module {
     single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     single { get<Database>().bankAccountQueries }
     single { BankAccountRepo(get()) }
-    single<SessionManagerContract> { SessionManagerService(get(), get()) }
     viewModel {
         AppViewModel(get())
     }

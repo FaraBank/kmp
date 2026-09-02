@@ -47,4 +47,5 @@ dependencies {
     implementation(compose.runtime)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.appauth)
+    implementation(libs.kotlinx.serialization.json)
 }

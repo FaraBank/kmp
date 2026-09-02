@@ -2,40 +2,33 @@ package farayan.farabank.vm
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import farayan.farabank.api.models.LoggedInUser
 import farayan.farabank.commons.SessionState
-import farayan.farabank.modules.authentication.SessionManagerContract
+import farayan.farabank.modules.authentication.AuthenticationContract
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AppViewModel(
-    private val sessionManagerProvider: SessionManagerContract
+    private val authenticationProvider: AuthenticationContract
 ) : ViewModel() {
-    private val _sessionState = MutableStateFlow<SessionState>(SessionState.Loading)
+    private val _sessionState = MutableStateFlow<SessionState?>(null)
 
-    val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
+    val sessionState: StateFlow<SessionState?> = _sessionState.asStateFlow()
 
     init {
-        checkSession()
+        checkState()
     }
 
-    private fun checkSession() {
+    private fun checkState() {
         viewModelScope.launch {
-            _sessionState.value = sessionManagerProvider.status()
+            _sessionState.value = authenticationProvider.state()
         }
     }
 
     fun login() {
         viewModelScope.launch {
-            try {
-                sessionManagerProvider.login()
-
-                _sessionState.value = SessionState.Authenticated(LoggedInUser("", "", "", "", null), "")
-            } catch (e: Exception) {
-                _sessionState.value = SessionState.AuthenticationNeeded
-            }
+            authenticationProvider.loginStart()
         }
     }
 }
