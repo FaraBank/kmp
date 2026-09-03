@@ -12,11 +12,14 @@ import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationResponse
 import farayan.farabank.modules.authentication.AuthenticationContract
 import kotlinx.coroutines.runBlocking
+import org.koin.android.ext.android.inject
 
 
 const val TAG = "ActivityBundle"
 
-class MainActivity(private val authenticationContract: AuthenticationContract) : ComponentActivity() {
+class MainActivity : ComponentActivity() {
+
+    private val authenticationContract: AuthenticationContract by inject<AuthenticationContract>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

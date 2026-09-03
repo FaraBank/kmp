@@ -16,6 +16,7 @@ plugins {
     alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.openapi.generator)
+    id("org.litote.openapi.ktor.client.generator.gradle") version "0.7.0"
 }
 
 kotlin {
@@ -107,6 +108,8 @@ kotlin {
             implementation(libs.material.icons.core)
 
             implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.logging)
+            implementation(libs.ktor.client.cio)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
 
@@ -123,7 +126,7 @@ kotlin {
     }
 }
 
-val openApiGet by tasks.registering {
+tasks.register("openApiGet") {
     group = "openapi"
     description = "Downloads the Swagger JSON file from the local server"
     val outputFile = file("swagger/PublicVersion1.json")
@@ -154,8 +157,15 @@ openApiGenerate {
     ))
 }
 
-tasks.openApiGenerate {
-    dependsOn(openApiGet)
+apiClientGenerator {
+    generators {
+        create("openapi") { // registers a task named generateOpenapi
+            outputDirectory = file("build/generated")
+            openApiFile = file("swagger/PublicVersion1.json")
+            basePackage = "farayan.farabank.api"
+        }
+        // you can declare multiple generators
+    }
 }
 
 sqldelight {
