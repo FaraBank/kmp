@@ -6,12 +6,16 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import farayan.farabank.EnvironmentConfig
 import farayan.farabank.MainActivity
 import farayan.farabank.TAG
 import farayan.farabank.api.client.ClientConfiguration
 import farayan.farabank.api.client.CurrentPublicClient
 import farayan.farabank.api.model.LoggedInUser
+import farayan.farabank.apiClientId
+import farayan.farabank.apiUrl
+import farayan.farabank.authCallbackUrl
+import farayan.farabank.authClientId
+import farayan.farabank.authUrl
 import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.AuthenticationContract
 import farayan.farabank.modules.authentication.AuthenticationTokens
@@ -37,20 +41,19 @@ import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+private const val PREFERENCES_NAME = "AUTH"
+private const val AUTH_STATE_KEY = "AUTH_STATE"
+private const val USER_DETAILS_KEY = "USER_DETAILS"
+
 class AndroidAuthenticationService(
     private val context: Context,
 ) : AuthenticationContract {
-    val PREFERENCES_NAME = "AUTH"
-    val AUTH_STATE_KEY = "AUTH_STATE"
-    val USER_DETAILS_KEY = "USER_DETAILS"
 
     private val authConfig = AuthConfig()
 
-    private val issuer = EnvironmentConfig.authUrl.toUri()
+    private val issuer = authUrl.toUri()
 
-    private val clientId = "Android"
-
-    private val redirectUri = "farabank://oauth/callback".toUri()
+    private val redirectUri = authCallbackUrl.toUri()
 
     val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
 
@@ -72,7 +75,7 @@ class AndroidAuthenticationService(
         // 3. Create authorization request
         val request = AuthorizationRequest.Builder(
             configuration,
-            clientId,
+            authClientId,
             ResponseTypeValues.CODE,
             redirectUri
         )
@@ -90,9 +93,9 @@ class AndroidAuthenticationService(
 
     override suspend fun state(): SessionState {
         val authState = getAuthState()
-        val user = getLoggedInUser();
+        val user = getLoggedInUser()
         return if (authState.isAuthorized && user != null) {
-            SessionState.Authenticated(user, authState.accessToken!!);
+            SessionState.Authenticated(user, authState.accessToken!!)
         } else {
             SessionState.Unauthenticated
         }
@@ -113,7 +116,7 @@ class AndroidAuthenticationService(
                     persistState(authState, tokenResponse, ex)
                     runBlocking {
                         val config = ClientConfiguration(
-                            baseUrl = EnvironmentConfig.apiUrl,
+                            baseUrl = apiUrl,
                             httpClientAuthorization = {
                                 defaultRequest {
                                     header("Authorization", "Bearer ${tokenResponse.accessToken}")
@@ -122,7 +125,7 @@ class AndroidAuthenticationService(
                         )
 
                         val api = CurrentPublicClient(config)
-                        when(val user = api.getV1PublicCurrentProfile(EnvironmentConfig.clientId)){
+                        when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
                             is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body)
                             is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
                         }

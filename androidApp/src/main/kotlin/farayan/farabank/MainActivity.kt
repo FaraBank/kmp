@@ -8,10 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationResponse
 import farayan.farabank.modules.authentication.AuthenticationContract
 import kotlinx.coroutines.runBlocking
+import net.openid.appauth.AuthorizationException
+import net.openid.appauth.AuthorizationResponse
 import org.koin.android.ext.android.inject
 
 
