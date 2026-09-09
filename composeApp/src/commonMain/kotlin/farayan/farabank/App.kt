@@ -41,13 +41,12 @@ fun App() {
                     LoginScreen(viewModel)
                 }
                 composable<NavigationPaths.Home> {
-                    HomeScreen()
+                    HomeScreen(viewModel)
                 }
             }
 
-            LaunchedEffect(state) {
+            LaunchedEffect(state.value) {
                 when (state.value) {
-
                     is SessionState.Unauthenticated -> {
                         navController.navigate(NavigationPaths.Authenticating) {
                             popUpTo(0)

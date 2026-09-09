@@ -22,13 +22,20 @@ class AppViewModel(
 
     private fun checkState() {
         viewModelScope.launch {
-            _sessionState.value = authenticationProvider.state()
+            val preValue = _sessionState.value
+            val postValue = authenticationProvider.state()
+            _sessionState.value = postValue
         }
     }
 
     fun login() {
         viewModelScope.launch {
-            authenticationProvider.loginStart()
+            authenticationProvider.login(callback = { checkState() })
         }
+    }
+
+    fun logout() {
+        authenticationProvider.logout()
+        checkState()
     }
 }

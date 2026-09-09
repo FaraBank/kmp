@@ -6,8 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import farayan.farabank.MainActivity
-import farayan.farabank.TAG
+import farayan.farabank.AuthCallbackActivity
 import farayan.farabank.api.client.ClientConfiguration
 import farayan.farabank.api.client.CurrentPublicClient
 import farayan.farabank.api.model.LoggedInUser
@@ -44,6 +43,7 @@ import kotlin.coroutines.resumeWithException
 private const val PREFERENCES_NAME = "AUTH"
 private const val AUTH_STATE_KEY = "AUTH_STATE"
 private const val USER_DETAILS_KEY = "USER_DETAILS"
+public const val AUTH_TAG = "Auth"
 
 class AndroidAuthenticationService(
     private val context: Context,
@@ -65,7 +65,7 @@ class AndroidAuthenticationService(
             .build()
     )
 
-    override suspend fun loginStart() {
+    override suspend fun login(callback: (() -> Unit)?) {
         // 1. Get Keycloak OIDC configuration
         val configuration = getConfig()
 
@@ -81,19 +81,19 @@ class AndroidAuthenticationService(
         )
             .setCodeVerifier(codeVerifier)
             .setScopes("openid", "profile", "email")
-            .setLoginHint("email")
             .build()
 
         authService.performAuthorizationRequest(
             request,
-            PendingIntent.getActivity(context, 1001, Intent(context, MainActivity::class.java), PendingIntent.FLAG_MUTABLE),
-            PendingIntent.getActivity(context, 1002, Intent(context, MainActivity::class.java), PendingIntent.FLAG_MUTABLE)
+            PendingIntent.getActivity(context, 1001, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE),
+            PendingIntent.getActivity(context, 1002, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE)
         )
     }
 
     override suspend fun state(): SessionState {
         val authState = getAuthState()
         val user = getLoggedInUser()
+        Log.i(AUTH_TAG, "authState: ${authState.isAuthorized} && user: ${user?.globalID}")
         return if (authState.isAuthorized && user != null) {
             SessionState.Authenticated(user, authState.accessToken!!)
         } else {
@@ -107,41 +107,44 @@ class AndroidAuthenticationService(
         return json?.let { Json.decodeFromString<LoggedInUser>(json) }
     }
 
-    override suspend fun loginFinish(response: Any?, exception: Throwable?) {
+    override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (()-> Unit)?) {
         val authState = getAuthState()
-        if (response is AuthorizationResponse) {
-            authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
-                if (tokenResponse != null) {
-                    Log.d(TAG, "Token response received")
-                    persistState(authState, tokenResponse, ex)
-                    runBlocking {
-                        val config = ClientConfiguration(
-                            baseUrl = apiUrl,
-                            httpClientAuthorization = {
-                                defaultRequest {
-                                    header("Authorization", "Bearer ${tokenResponse.accessToken}")
-                                }
-                            }
-                        )
-
-                        val api = CurrentPublicClient(config)
-                        when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
-                            is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body)
-                            is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
+        Log.i(AUTH_TAG, "login finish starts")
+        if (response !is AuthorizationResponse) {
+            return
+        }
+        authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
+            if (tokenResponse == null) {
+                Log.e(AUTH_TAG, "Token request failed", ex)
+            }
+            Log.d(AUTH_TAG, "Token response received")
+            persistState(authState, tokenResponse!!, ex)
+            runBlocking {
+                val config = ClientConfiguration(
+                    baseUrl = apiUrl,
+                    httpClientAuthorization = {
+                        defaultRequest {
+                            header("Authorization", "Bearer ${tokenResponse.accessToken}")
                         }
                     }
-                } else {
-                    Log.e(TAG, "Token request failed", ex)
+                )
+
+                val api = CurrentPublicClient(config)
+                when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
+                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
+                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
                 }
             }
         }
     }
 
-    private fun persistUser(user: LoggedInUser) {
+    private fun persistUser(user: LoggedInUser, onEnd: (() -> Unit)?) {
+        Log.i(AUTH_TAG, "persistUser")
         val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
         sharedPreferences.edit {
             putString(USER_DETAILS_KEY, Json.encodeToString(user))
         }
+        onEnd?.invoke()
     }
 
     override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T {
@@ -162,6 +165,25 @@ class AndroidAuthenticationService(
         })
 
         return result ?: throw Exception("")
+    }
+
+    override fun logout() {
+        clearAuthState()
+        clearUserDetails()
+    }
+
+    private fun clearUserDetails() {
+        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        sharedPreferences.edit {
+            remove(USER_DETAILS_KEY)
+        }
+    }
+
+    private fun clearAuthState() {
+        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        sharedPreferences.edit {
+            remove(AUTH_STATE_KEY)
+        }
     }
 
     private fun persistState(authState: AuthState, tokenResponse: TokenResponse, ex: AuthorizationException?) {

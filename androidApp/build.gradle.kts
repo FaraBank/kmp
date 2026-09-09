@@ -48,7 +48,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.appauth)
     implementation(libs.kotlinx.serialization.json)
-
+    implementation(libs.androidx.compose.material3)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.logging)

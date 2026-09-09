@@ -7,8 +7,6 @@ import farayan.farabank.data.MuseumApi
 import farayan.farabank.data.MuseumRepository
 import farayan.farabank.data.MuseumStorage
 import farayan.farabank.database.Database
-import farayan.farabank.screens.detail.DetailViewModel
-import farayan.farabank.screens.list.ListViewModel
 import farayan.farabank.vm.AppViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -17,7 +15,6 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -39,8 +36,6 @@ val commonModule: Module = module {
             initialize()
         }
     }
-    factoryOf(::ListViewModel)
-    factoryOf(::DetailViewModel)
 
     single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
     single { get<Database>().bankAccountQueries }

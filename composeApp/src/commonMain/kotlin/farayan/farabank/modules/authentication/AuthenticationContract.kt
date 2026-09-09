@@ -4,11 +4,13 @@ import farayan.farabank.commons.SessionState
 
 interface AuthenticationContract {
 
-    suspend fun state() : SessionState
+    suspend fun state(): SessionState
 
-    suspend fun loginStart()
+    suspend fun login(callback: (() -> Unit)? = null)
 
-    suspend fun loginFinish(response: Any?, exception: Throwable?)
+    suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (()-> Unit)? = null)
 
-    suspend fun <T>authenticated(action: (authenticationTokens: AuthenticationTokens)-> T) : T
+    suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T
+
+    fun logout()
 }

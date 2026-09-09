@@ -1,7 +1,6 @@
 package farayan.farabank.modules.auth
 
 import cocoapods.AppAuth.OIDAuthState
-import cocoapods.AppAuth.OIDAuthStateAction
 import cocoapods.AppAuth.OIDAuthorizationRequest
 import cocoapods.AppAuth.OIDAuthorizationService
 import cocoapods.AppAuth.OIDResponseTypeCode
@@ -55,8 +54,8 @@ class IosAuthenticationService(
         }
     }
 
-    override suspend fun loginStart() {
-        suspendCancellableCoroutine<Unit> { continuation ->
+    override suspend fun login(callback: (() -> Unit)?) {
+        suspendCancellableCoroutine { continuation ->
 
             val issuer = NSURL.URLWithString(authUrl) ?: run {
                 continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
@@ -81,6 +80,7 @@ class IosAuthenticationService(
                     configuration = configuration,
                     redirectUri = redirectUri,
                     continuation = continuation,
+                    callback
                 )
             }
         }
@@ -90,8 +90,8 @@ class IosAuthenticationService(
         configuration: OIDServiceConfiguration,
         redirectUri: NSURL,
         continuation: Continuation<Unit>,
+        callback: (() -> Unit)?
     ) {
-        println("startAuthorization")
         val request = OIDAuthorizationRequest(
             configuration = configuration,
             clientId = authClientId,
@@ -111,21 +111,19 @@ class IosAuthenticationService(
             presentingViewController = viewController,
         ) { state, error ->
 
-            println("authStateByPresentingAuthorizationRequest")
             if (state == null) {
                 continuation.resumeWithException(Exception("Keycloak authorization failed: $error"))
                 return@authStateByPresentingAuthorizationRequest
             }
 
-            saveAuthState(state)
-
-            continuation.resume(Unit)
+            saveAuthState(state, callback)
         }
     }
 
-    override suspend fun loginFinish(
+    override suspend fun loginEnd(
         response: Any?,
         exception: Throwable?,
+        onEnd: (()-> Unit)?,
     ) {
         // Not used on iOS.
         //
@@ -142,7 +140,7 @@ class IosAuthenticationService(
 
                 if (error != null) {
                     continuation.resumeWithException(
-                        error as? Throwable ?: Exception("Token refresh failed?")
+                        Exception("Token refresh failed?")
                     )
                     return@performActionWithFreshTokens
                 }
@@ -171,10 +169,15 @@ class IosAuthenticationService(
         }
     }
 
+    override fun logout() {
+        NSUserDefaults.standardUserDefaults.removeObjectForKey(AUTH_STATE_KEY)
+        NSUserDefaults.standardUserDefaults.removeObjectForKey(USER_DETAILS_KEY)
+    }
+
     private fun saveAuthState(
         state: OIDAuthState,
+        callback: (() -> Unit)?,
     ) {
-        println("saveAuthState")
         val data = NSKeyedArchiver.archivedDataWithRootObject(rootObject = state)
         NSUserDefaults.standardUserDefaults.setObject(value = data, forKey = AUTH_STATE_KEY)
 
@@ -191,7 +194,7 @@ class IosAuthenticationService(
             val api = CurrentPublicClient(config)
             runBlocking {
                 when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
-                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body)
+                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, callback)
                     is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
                 }
             }
@@ -202,14 +205,18 @@ class IosAuthenticationService(
         val data = NSUserDefaults.standardUserDefaults.objectForKey(AUTH_STATE_KEY) ?: return null
         return NSKeyedUnarchiver.unarchiveObjectWithData(data as platform.Foundation.NSData) as? OIDAuthState
     }
-}
 
-private fun persistUser(user: LoggedInUser) {
-    val json = Json.encodeToString(user)
-    NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
-}
 
-private fun getUser(): LoggedInUser? {
-    val json = NSUserDefaults.standardUserDefaults.stringForKey(USER_DETAILS_KEY) ?: return null
-    return Json.decodeFromString<LoggedInUser>(json) as? LoggedInUser
+    private fun persistUser(user: LoggedInUser, callback: (() -> Unit)?) {
+        val json = Json.encodeToString(user)
+        NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
+
+        println("callback is $callback")
+        callback?.invoke()
+    }
+
+    private fun getUser(): LoggedInUser? {
+        val json = NSUserDefaults.standardUserDefaults.stringForKey(USER_DETAILS_KEY) ?: return null
+        return Json.decodeFromString<LoggedInUser>(json) as? LoggedInUser
+    }
 }
