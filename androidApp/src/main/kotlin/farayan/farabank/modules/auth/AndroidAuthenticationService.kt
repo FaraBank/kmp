@@ -144,8 +144,9 @@ class AndroidAuthenticationService(
         }
     }
 
-    override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T) {
+    override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T {
         val authState = getAuthState()
+        var result: T? = null
         authState.performActionWithFreshTokens(authService, object : AuthStateAction {
             override fun execute(
                 accessToken: String?,
@@ -156,9 +157,11 @@ class AndroidAuthenticationService(
                     return
                 }
 
-                action(AuthenticationTokens(accessToken!!))
+                result = action(AuthenticationTokens(accessToken!!))
             }
         })
+
+        return result ?: throw Exception("")
     }
 
     private fun persistState(authState: AuthState, tokenResponse: TokenResponse, ex: AuthorizationException?) {

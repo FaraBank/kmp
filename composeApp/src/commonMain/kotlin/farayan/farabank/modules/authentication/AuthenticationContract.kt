@@ -10,5 +10,5 @@ interface AuthenticationContract {
 
     suspend fun loginFinish(response: Any?, exception: Throwable?)
 
-    suspend fun <T>authenticated(action: (authenticationTokens: AuthenticationTokens)-> T)
+    suspend fun <T>authenticated(action: (authenticationTokens: AuthenticationTokens)-> T) : T
 }

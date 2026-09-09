@@ -17,6 +17,7 @@ plugins {
     alias(libs.plugins.sqldelight)
     alias(libs.plugins.openapi.generator)
     id("org.litote.openapi.ktor.client.generator.gradle") version "0.7.0"
+    kotlin("native.cocoapods")
 }
 
 kotlin {
@@ -50,6 +51,26 @@ kotlin {
         generateTypeScriptDefinitions()
     }
 
+
+    cocoapods {
+        homepage = "..."
+        version = "1.0"
+        summary = "Shared module"
+        ios.deploymentTarget = "16.0"
+        pod("AppAuth")
+
+        framework {
+            baseName = "ComposeApp"   // or "Shared"
+            isStatic = true          // or true, depending on your needs
+        }
+
+        // Your existing pod(...) dependencies go here
+        // pod("SomeLibrary") { ... }
+
+        // Optional but recommended – points to the Podfile you just created
+        podfile = project.file("../iosApp/Podfile")
+    }
+
     targets.all {
         compilations.all {
             compileTaskProvider.configure {
@@ -60,15 +81,8 @@ kotlin {
         }
     }
 
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "ComposeApp"
-            isStatic = true
-        }
-    }
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         androidMain.dependencies {
@@ -160,7 +174,7 @@ openApiGenerate {
 apiClientGenerator {
     generators {
         create("openapi") { // registers a task named generateOpenapi
-            outputDirectory = file("build/generated")
+            outputDirectory = file("build/generated/api")
             openApiFile = file("swagger/PublicVersion1.json")
             basePackage = "farayan.farabank.api"
         }

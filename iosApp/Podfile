@@ -1,0 +1,10 @@
+platform :ios, '16.0'   # or your minimum deployment target
+
+target 'iosApp' do      # ← change to your exact target name if different
+  use_frameworks!
+
+  # Point to your shared KMP module (adjust the name and path)
+  pod 'composeApp', :path => '../composeApp'
+  # or
+  # pod 'shared', :path => '../shared'
+end
