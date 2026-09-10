@@ -20,7 +20,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "farayan.farabank.shared"
         compileSdk = 37
         minSdk = 24
@@ -187,4 +187,12 @@ sqldelight {
             packageName.set("farayan.farabank.database")
         }
     }
+}
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    dependsOn(tasks.named("generateOpenapi"))
+}
+
+tasks.matching { it.name.contains("prepareAndroid") && it.name.contains("ArtProfile") }.configureEach {
+    dependsOn("generateOpenapi")
 }
