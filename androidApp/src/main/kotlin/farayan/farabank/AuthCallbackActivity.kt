@@ -6,7 +6,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Text
-import farayan.farabank.modules.auth.AUTH_TAG
 import farayan.farabank.modules.authentication.AuthenticationContract
 import kotlinx.coroutines.runBlocking
 import net.openid.appauth.AuthorizationException
@@ -34,7 +33,6 @@ class AuthCallbackActivity : ComponentActivity() {
         val exception = AuthorizationException.fromIntent(intent)
 
         if (response != null) {
-            Log.d(AUTH_TAG, "Authorization response received")
             runBlocking {
                 authenticationContract.loginEnd(response, exception) {
                     startActivity(Intent(this@AuthCallbackActivity, MainActivity::class.java))

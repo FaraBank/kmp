@@ -7,14 +7,15 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import farayan.farabank.AuthCallbackActivity
+import farayan.farabank.EnvVals
+import farayan.farabank.EnvVals.apiClientId
+import farayan.farabank.EnvVals.apiUrl
+import farayan.farabank.EnvVals.authCallbackUrl
+import farayan.farabank.EnvVals.authClientId
+import farayan.farabank.EnvVals.authUrl
 import farayan.farabank.api.client.ClientConfiguration
 import farayan.farabank.api.client.CurrentPublicClient
 import farayan.farabank.api.model.LoggedInUser
-import farayan.farabank.apiClientId
-import farayan.farabank.apiUrl
-import farayan.farabank.authCallbackUrl
-import farayan.farabank.authClientId
-import farayan.farabank.authUrl
 import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.AuthenticationContract
 import farayan.farabank.modules.authentication.AuthenticationTokens
@@ -43,9 +44,9 @@ import kotlin.coroutines.resumeWithException
 private const val PREFERENCES_NAME = "AUTH"
 private const val AUTH_STATE_KEY = "AUTH_STATE"
 private const val USER_DETAILS_KEY = "USER_DETAILS"
-public const val AUTH_TAG = "Auth"
+private const val AUTH_TAG = "Auth"
 
-class AndroidAuthenticationService(
+public class AndroidAuthenticationService(
     private val context: Context,
 ) : AuthenticationContract {
 

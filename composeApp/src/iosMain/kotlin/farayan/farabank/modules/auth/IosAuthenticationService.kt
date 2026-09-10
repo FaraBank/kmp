@@ -12,11 +12,11 @@ import cocoapods.AppAuth.authStateByPresentingAuthorizationRequest
 import farayan.farabank.api.client.ClientConfiguration
 import farayan.farabank.api.client.CurrentPublicClient
 import farayan.farabank.api.model.LoggedInUser
-import farayan.farabank.apiClientId
-import farayan.farabank.apiUrl
-import farayan.farabank.authCallbackUrl
-import farayan.farabank.authClientId
-import farayan.farabank.authUrl
+import farayan.farabank.EnvVals.apiClientId
+import farayan.farabank.EnvVals.apiUrl
+import farayan.farabank.EnvVals.authCallbackUrl
+import farayan.farabank.EnvVals.authClientId
+import farayan.farabank.EnvVals.authUrl
 import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.AuthenticationContract
 import farayan.farabank.modules.authentication.AuthenticationTokens
