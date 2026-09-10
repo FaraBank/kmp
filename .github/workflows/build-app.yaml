@@ -20,4 +20,4 @@ jobs:
 
       - name: Build
         run: |
-          ./gradlew build
+          ./gradlew generateOpenapi build
