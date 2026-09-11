@@ -8,8 +8,6 @@ interface AuthenticationContract {
 
     suspend fun login(callback: (() -> Unit)? = null)
 
-    suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (()-> Unit)? = null)
-
     suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T
 
     fun logout()

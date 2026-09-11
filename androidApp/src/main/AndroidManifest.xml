@@ -25,8 +25,7 @@
         <activity
             android:name=".AuthCallbackActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
-        </activity>
+            android:windowSoftInputMode="adjustResize"/>
         <activity
             android:name="net.openid.appauth.RedirectUriReceiverActivity"
             android:exported="true">

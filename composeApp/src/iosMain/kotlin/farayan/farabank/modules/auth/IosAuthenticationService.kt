@@ -9,14 +9,14 @@ import cocoapods.AppAuth.OIDScopeOpenID
 import cocoapods.AppAuth.OIDScopeProfile
 import cocoapods.AppAuth.OIDServiceConfiguration
 import cocoapods.AppAuth.authStateByPresentingAuthorizationRequest
-import farayan.farabank.api.client.ClientConfiguration
-import farayan.farabank.api.client.CurrentPublicClient
-import farayan.farabank.api.model.LoggedInUser
 import farayan.farabank.EnvVals.apiClientId
 import farayan.farabank.EnvVals.apiUrl
 import farayan.farabank.EnvVals.authCallbackUrl
 import farayan.farabank.EnvVals.authClientId
 import farayan.farabank.EnvVals.authUrl
+import farayan.farabank.api.client.ClientConfiguration
+import farayan.farabank.api.client.CurrentPublicClient
+import farayan.farabank.api.model.LoggedInUser
 import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.AuthenticationContract
 import farayan.farabank.modules.authentication.AuthenticationTokens
@@ -118,17 +118,6 @@ class IosAuthenticationService(
 
             saveAuthState(state, callback)
         }
-    }
-
-    override suspend fun loginEnd(
-        response: Any?,
-        exception: Throwable?,
-        onEnd: (()-> Unit)?,
-    ) {
-        // Not used on iOS.
-        //
-        // AppAuth-iOS completes the authorization and token
-        // exchange inside loginStart().
     }
 
     override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T {

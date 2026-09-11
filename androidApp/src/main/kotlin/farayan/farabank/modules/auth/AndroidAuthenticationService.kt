@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import farayan.farabank.AuthCallbackActivity
-import farayan.farabank.EnvVals
 import farayan.farabank.EnvVals.apiClientId
 import farayan.farabank.EnvVals.apiUrl
 import farayan.farabank.EnvVals.authCallbackUrl
@@ -46,9 +45,9 @@ private const val AUTH_STATE_KEY = "AUTH_STATE"
 private const val USER_DETAILS_KEY = "USER_DETAILS"
 private const val AUTH_TAG = "Auth"
 
-public class AndroidAuthenticationService(
+class AndroidAuthenticationService(
     private val context: Context,
-) : AuthenticationContract {
+) : AuthenticationContract, AndroidAuthenticationContract {
 
     private val authConfig = AuthConfig()
 
@@ -108,7 +107,7 @@ public class AndroidAuthenticationService(
         return json?.let { Json.decodeFromString<LoggedInUser>(json) }
     }
 
-    override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (()-> Unit)?) {
+    override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
         val authState = getAuthState()
         Log.i(AUTH_TAG, "login finish starts")
         if (response !is AuthorizationResponse) {
