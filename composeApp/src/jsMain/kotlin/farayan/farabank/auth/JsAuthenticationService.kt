@@ -122,6 +122,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     }
 
     override suspend fun callback() {
+        println("Callback")
         if (window.location.pathname != "/oauth/callback") {
             return
         }
@@ -159,13 +160,13 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
             val body = buildString {
                 append("grant_type=authorization_code")
                 append("&client_id=")
-                append(js("encodeURIComponent(clientId)") as String)
+                append(encodeURIComponent(EnvVals.authClientId))
                 append("&code=")
-                append(js("encodeURIComponent(code)") as String)
+                append(encodeURIComponent(code))
                 append("&redirect_uri=")
-                append(js("encodeURIComponent(redirectUri)") as String)
+                append(encodeURIComponent(EnvVals.authCallbackUrl))
                 append("&code_verifier=")
-                append(js("encodeURIComponent(codeVerifier)") as String)
+                append(encodeURIComponent(codeVerifier))
             }
 
             val response = window.fetch(
@@ -188,7 +189,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
                 error("OAuth token request failed: $errorBody")
             }
 
-            val tokens = response.json().await()
+            val tokens = response.json().await().asDynamic()
 
             val accessToken = tokens.access_token as String
             val refreshToken = tokens.refresh_token as? String
