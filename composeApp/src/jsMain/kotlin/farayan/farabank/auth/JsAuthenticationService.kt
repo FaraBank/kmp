@@ -8,13 +8,23 @@ import farayan.farabank.modules.authentication.AuthenticationTokens
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.serialization.json.Json
+import org.khronos.webgl.ArrayBuffer
+import org.khronos.webgl.Uint8Array
+import org.khronos.webgl.get
 import org.w3c.dom.url.URLSearchParams
+import kotlin.js.Promise
+import kotlin.js.json
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-const val AUTH_STATE_KEY = "AUTH_STATE"
-const val AUTH_DETAILS_KEY = "AUTH_DETAILS"
-const val REQ_STATE_KEY = "REQ_STATE"
+external class TextEncoder {
+    fun encode(s: String): Uint8Array
+}
+
+const val TOKENS_KEY = "TOKENS"
+const val USER_KEY = "USER"
+const val REQ_STATE_KEY = "oauth_state"
+const val PKCE_VERIFIER_KEY = "oauth_code_verifier"
 
 class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract {
 
@@ -32,7 +42,11 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     override suspend fun login(callback: (() -> Unit)?) {
 
         val state = Uuid.random().toString()
-        saveState(state)
+        val codeVerifier = generateCodeVerifier()
+        val codeChallenge = generateCodeChallenge(codeVerifier)
+
+        saveRequestState(state)
+        window.localStorage.setItem(PKCE_VERIFIER_KEY, codeVerifier)
 
         val authorizationUrl =
             "${EnvVals.authUrl}/protocol/openid-connect/auth" +
@@ -40,7 +54,9 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
                     "&redirect_uri=${encodeURIComponent(EnvVals.authCallbackUrl)}" +
                     "&response_type=code" +
                     "&scope=openid" +
-                    "&state=$state"
+                    "&state=$state" +
+                    "&code_challenge=$codeChallenge" +
+                    "&code_challenge_method=S256"
 
         window.location.href = authorizationUrl
     }
@@ -62,23 +78,23 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     // Private methods
     // ------------------------------------------------------------
 
-    private fun loadState(): String {
+    private fun loadRequestState(): String {
         return window.localStorage.getItem(REQ_STATE_KEY) ?: throw Exception("")
     }
 
-    private fun saveState(state: String) {
+    private fun saveRequestState(state: String) {
         window.localStorage.setItem(REQ_STATE_KEY, state)
     }
 
     private fun saveTokens(state: AuthenticationTokens) {
         window.localStorage.setItem(
-            AUTH_STATE_KEY,
+            TOKENS_KEY,
             Json.encodeToString(state)
         )
     }
 
     private fun loadTokens(): AuthenticationTokens? {
-        val json = window.sessionStorage.getItem(AUTH_STATE_KEY)
+        val json = window.sessionStorage.getItem(TOKENS_KEY)
         if (json.isNullOrBlank()) {
             return null
         }
@@ -88,11 +104,11 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
 
     private fun clearTokens() {
-        window.sessionStorage.setItem(AUTH_STATE_KEY, "")
+        window.sessionStorage.setItem(TOKENS_KEY, "")
     }
 
     private fun loadUser(): LoggedInUser? {
-        val json = window.sessionStorage.getItem(AUTH_DETAILS_KEY)
+        val json = window.sessionStorage.getItem(USER_KEY)
         if (json.isNullOrBlank()) {
             return null
         }
@@ -102,7 +118,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
     private fun saveUser(user: LoggedInUser) {
         val json = Json.encodeToString(user)
-        window.sessionStorage.setItem(AUTH_DETAILS_KEY, json)
+        window.sessionStorage.setItem(USER_KEY, json)
     }
 
     private suspend fun exchangeCodeForTokens(
@@ -116,25 +132,50 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
 
     private fun encodeURIComponent(value: String): String {
-        return js(
-            "encodeURIComponent(value)"
-        ) as String
+        return window.asDynamic().encodeURIComponent(value) as String
+    }
+
+    private fun generateCodeVerifier(): String {
+        val charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012343041289-._~"
+        val array = Uint8Array(64)
+        window.asDynamic().crypto.getRandomValues(array)
+        var result = ""
+        for (i in 0 until array.length) {
+            val byte = array[i].toInt()
+            result += charset[byte % charset.length]
+        }
+        return result
+    }
+
+    private suspend fun generateCodeChallenge(codeVerifier: String): String {
+        val data = TextEncoder().encode(codeVerifier)
+        val hashPromise = window.asDynamic().crypto.subtle.digest("SHA-256", data) as Promise<ArrayBuffer>
+        val hash = hashPromise.await()
+        val uint8Array = Uint8Array(hash)
+
+        var binary = ""
+        for (i in 0 until uint8Array.length) {
+            binary += uint8Array[i].toInt().toChar()
+        }
+
+        return window.btoa(binary)
+            .replace("+", "-")
+            .replace("/", "_")
+            .replace("=", "")
     }
 
     override suspend fun callback() {
-        println("Callback")
-        if (window.location.pathname != "/oauth/callback") {
-            return
-        }
-
+        val currentPath = window.location.pathname
         val params = URLSearchParams(window.location.search)
-
         val code = params.get("code")
         val state = params.get("state")
         val error = params.get("error")
 
+        if (!currentPath.contains("/oauth/callback") && code == null) {
+            return
+        }
+
         if (error != null) {
-            // Process OAuth failure
             println("OAuth error: $error")
             return
         }
@@ -145,14 +186,14 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
             val tokenEndpoint = "${EnvVals.authUrl}/protocol/openid-connect/token"
 
             // The code_verifier must be the one generated during loginStart()
-            val codeVerifier = window.localStorage.getItem("oauth_code_verifier")
+            val codeVerifier = window.localStorage.getItem(PKCE_VERIFIER_KEY)
 
             requireNotNull(codeVerifier) { "OAuth code_verifier not found" }
 
             // Optional: validate state against the value saved during loginStart()
-            val savedState = window.localStorage.getItem("oauth_state")
+            val savedState = loadRequestState()
 
-            if (savedState != null && stateParam != savedState) {
+            if (stateParam != savedState) {
                 error("OAuth state mismatch")
             }
 
@@ -169,20 +210,13 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
                 append(encodeURIComponent(codeVerifier))
             }
 
-            val response = window.fetch(
-                tokenEndpoint,
-                js(
-                    """
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: body
-            }
-            """
-                )
-            ).await()
+            val requestOptions = json(
+                "method" to "POST",
+                "headers" to json("Content-Type" to "application/x-www-form-urlencoded"),
+                "body" to body
+            ).asDynamic()
+
+            val response = window.fetch(tokenEndpoint, requestOptions).await()
 
             if (!response.ok) {
                 val errorBody = response.text().await()
@@ -190,42 +224,12 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
             }
 
             val tokens = response.json().await().asDynamic()
-
-            val accessToken = tokens.access_token as String
-            val refreshToken = tokens.refresh_token as? String
-            val idToken = tokens.id_token as? String
-            val expiresIn = tokens.expires_in as? Number
-
-            // Persist authentication result
-            window.localStorage.setItem(
-                "access_token",
-                accessToken
-            )
-
-            refreshToken?.let {
-                window.localStorage.setItem(
-                    "refresh_token",
-                    it
-                )
-            }
-
-            idToken?.let {
-                window.localStorage.setItem(
-                    "id_token",
-                    it
-                )
-            }
-
-            expiresIn?.let {
-                window.localStorage.setItem(
-                    "expires_in",
-                    it.toString()
-                )
-            }
+            val authTokens = AuthenticationTokens(tokens.access_token, tokens.refresh_token, tokens.id_token, tokens.expires_in)
+            saveTokens(authTokens);
 
             // PKCE/state values are single-use
-            window.localStorage.removeItem("oauth_code_verifier")
-            window.localStorage.removeItem("oauth_state")
+            window.localStorage.removeItem(PKCE_VERIFIER_KEY)
+            window.localStorage.removeItem(REQ_STATE_KEY)
 
             // Remove ?code=...&state=... from the browser URL
             window.history.replaceState(

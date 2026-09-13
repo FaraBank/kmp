@@ -5,6 +5,6 @@ actual object EnvVals {
     actual val authUrl: String = "http://localhost:10011/realms/fb"
     actual val authCallbackUrl: String = "http://localhost:8080/oauth/callback"
     actual val apiUrl: String = "http://localhost:10010"
-    actual val authClientId: String = "Ios"
-    actual val apiClientId: String = "SWAGGER#1"
+    actual val authClientId: String = "Kmp@Web"
+    actual val apiClientId: String = "Kmp@Web#1"
 }
