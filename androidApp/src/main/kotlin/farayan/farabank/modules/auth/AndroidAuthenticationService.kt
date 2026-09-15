@@ -90,7 +90,7 @@ class AndroidAuthenticationService(
         )
     }
 
-    override suspend fun state(): SessionState {
+    override fun state(): SessionState {
         val authState = getAuthState()
         val user = getLoggedInUser()
         Log.i(AUTH_TAG, "authState: ${authState.isAuthorized} && user: ${user?.globalID}")
@@ -147,7 +147,7 @@ class AndroidAuthenticationService(
         onEnd?.invoke()
     }
 
-    override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T {
+    override suspend fun <T> runAuthenticated(action: suspend (authenticationTokens: AuthenticationTokens) -> T): T {
         val authState = getAuthState()
         var result: T? = null
         authState.performActionWithFreshTokens(authService, object : AuthStateAction {
@@ -160,7 +160,9 @@ class AndroidAuthenticationService(
                     return
                 }
 
-                result = action(AuthenticationTokens(accessToken!!))
+                result = runBlocking {
+                    action(AuthenticationTokens(accessToken!!, "", idToken!!, 0))
+                }
             }
         })
 

@@ -18,8 +18,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import farayan.farabank.commons.SessionState
+import farayan.farabank.modules.authentication.AuthenticateScreen
 import farayan.farabank.modules.authentication.LoadingScreen
-import farayan.farabank.modules.authentication.LoginScreen
 import farayan.farabank.vm.AppViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -37,8 +37,8 @@ fun App() {
                 composable<NavigationPaths.Preparing> {
                     LoadingScreen()
                 }
-                composable<NavigationPaths.Authenticating> {
-                    LoginScreen(viewModel)
+                composable<NavigationPaths.Authenticate> {
+                    AuthenticateScreen(viewModel)
                 }
                 composable<NavigationPaths.Home> {
                     HomeScreen(viewModel)
@@ -48,7 +48,7 @@ fun App() {
             LaunchedEffect(state.value) {
                 when (state.value) {
                     is SessionState.Unauthenticated -> {
-                        navController.navigate(NavigationPaths.Authenticating) {
+                        navController.navigate(NavigationPaths.Authenticate) {
                             popUpTo(0)
                         }
                     }

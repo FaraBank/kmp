@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 sealed class NavigationPaths {
     @Serializable object Preparing : NavigationPaths()
     @Serializable object Home : NavigationPaths()
-    @Serializable object Authenticating : NavigationPaths()
+    @Serializable object Authenticate : NavigationPaths()
 }

@@ -43,7 +43,7 @@ class IosAuthenticationService(
     private val viewController: UIViewController,
 ) : AuthenticationContract {
 
-    override suspend fun state(): SessionState {
+    override fun state(): SessionState {
         val state = loadAuthState() ?: return SessionState.Unauthenticated
         val user = getUser() ?: return SessionState.Unauthenticated
 
@@ -120,7 +120,7 @@ class IosAuthenticationService(
         }
     }
 
-    override suspend fun <T> authenticated(action: (authenticationTokens: AuthenticationTokens) -> T): T {
+    override suspend fun <T> runAuthenticated(action: suspend (authenticationTokens: AuthenticationTokens) -> T): T {
         val state = loadAuthState() ?: throw IllegalStateException("Authentication required")
 
         return suspendCancellableCoroutine { continuation ->
@@ -143,14 +143,16 @@ class IosAuthenticationService(
 
                 val tokens = AuthenticationTokens(
                     accessToken = accessToken,
-                    //refreshToken = state.lastTokenResponse?.refreshToken,
-                    //idToken = idToken,
+                    refreshToken = "",
+                    idToken = idToken!!,
+                    0
                 )
 
                 try {
-                    continuation.resume(
+                    val result = runBlocking {
                         action(tokens)
-                    )
+                    }
+                    continuation.resume(result)
                 } catch (e: Throwable) {
                     continuation.resumeWithException(e)
                 }
@@ -170,7 +172,7 @@ class IosAuthenticationService(
         val data = NSKeyedArchiver.archivedDataWithRootObject(rootObject = state)
         NSUserDefaults.standardUserDefaults.setObject(value = data, forKey = AUTH_STATE_KEY)
 
-        state.performActionWithFreshTokens{ accessToken, idToken, error ->
+        state.performActionWithFreshTokens { accessToken, idToken, error ->
             val config = ClientConfiguration(
                 baseUrl = apiUrl,
                 httpClientAuthorization = {

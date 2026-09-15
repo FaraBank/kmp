@@ -9,6 +9,7 @@ import androidx.compose.ui.window.ComposeViewport
 import farayan.farabank.App
 import farayan.farabank.auth.JsAuthenticationContract
 import farayan.farabank.di.initKoin
+import farayan.farabank.modules.authentication.AuthenticationContract
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -21,19 +22,14 @@ fun main() {
     val isInitialized = mutableStateOf(false)
 
     MainScope().launch {
-        println("Checking if authenticated")
-        val authService = GlobalContext.get().get<JsAuthenticationContract>()
-        authService.callback()
+        GlobalContext.get().get<JsAuthenticationContract>().callback()
         isInitialized.value = true
-        println("Authentication check is finished.")
     }
 
     ComposeViewport {
         if (isInitialized.value) {
-            println("isInitialized is true")
             App()
         } else {
-            println("Waiting for authentication...")
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center

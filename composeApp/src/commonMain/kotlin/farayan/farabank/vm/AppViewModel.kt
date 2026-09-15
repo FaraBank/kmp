@@ -20,12 +20,9 @@ class AppViewModel(
         checkState()
     }
 
-    private fun checkState() {
-        viewModelScope.launch {
-            val preValue = _sessionState.value
-            val postValue = authenticationProvider.state()
-            _sessionState.value = postValue
-        }
+    fun checkState() {
+        val postValue = authenticationProvider.state()
+        _sessionState.value = postValue
     }
 
     fun login() {

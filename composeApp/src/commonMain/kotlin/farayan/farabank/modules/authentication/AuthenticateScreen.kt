@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import farayan.farabank.vm.AppViewModel
 
 @Composable
-fun LoginScreen(viewModel: AppViewModel) {
+fun AuthenticateScreen(viewModel: AppViewModel) {
     Button(
         onClick = viewModel::login
     ) {

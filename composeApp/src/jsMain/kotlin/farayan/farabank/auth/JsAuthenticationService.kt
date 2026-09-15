@@ -1,10 +1,18 @@
 package farayan.farabank.auth
 
 import farayan.farabank.EnvVals
+import farayan.farabank.EnvVals.apiUrl
+import farayan.farabank.api.client.ClientConfiguration
+import farayan.farabank.api.client.CurrentPublicClient
 import farayan.farabank.api.model.LoggedInUser
 import farayan.farabank.commons.SessionState
 import farayan.farabank.modules.authentication.AuthenticationContract
 import farayan.farabank.modules.authentication.AuthenticationTokens
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.js.Js
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.header
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.serialization.json.Json
@@ -28,7 +36,7 @@ const val PKCE_VERIFIER_KEY = "oauth_code_verifier"
 
 class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract {
 
-    override suspend fun state(): SessionState {
+    override fun state(): SessionState {
         val tokens = loadTokens()
         val user = loadUser()
         return if (tokens != null && user != null) {
@@ -61,10 +69,10 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
         window.location.href = authorizationUrl
     }
 
-    override suspend fun <T> authenticated(
-        action: (authenticationTokens: AuthenticationTokens) -> T
+    override suspend fun <T> runAuthenticated(
+        action: suspend (authenticationTokens: AuthenticationTokens) -> T
     ): T {
-        val authenticationTokens = loadTokens() ?: throw Exception()
+        val authenticationTokens = loadTokens() ?: throw IllegalStateException("loadTokens() returned null")
 
         return action(authenticationTokens)
     }
@@ -78,8 +86,8 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     // Private methods
     // ------------------------------------------------------------
 
-    private fun loadRequestState(): String {
-        return window.localStorage.getItem(REQ_STATE_KEY) ?: throw Exception("")
+    private fun loadRequestState(): String? {
+        return window.localStorage.getItem(REQ_STATE_KEY)
     }
 
     private fun saveRequestState(state: String) {
@@ -87,14 +95,12 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     }
 
     private fun saveTokens(state: AuthenticationTokens) {
-        window.localStorage.setItem(
-            TOKENS_KEY,
-            Json.encodeToString(state)
-        )
+        val json = Json.encodeToString(state)
+        window.localStorage.setItem(TOKENS_KEY, json)
     }
 
     private fun loadTokens(): AuthenticationTokens? {
-        val json = window.sessionStorage.getItem(TOKENS_KEY)
+        val json = window.localStorage.getItem(TOKENS_KEY)
         if (json.isNullOrBlank()) {
             return null
         }
@@ -104,11 +110,11 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
 
     private fun clearTokens() {
-        window.sessionStorage.setItem(TOKENS_KEY, "")
+        window.localStorage.setItem(TOKENS_KEY, "")
     }
 
     private fun loadUser(): LoggedInUser? {
-        val json = window.sessionStorage.getItem(USER_KEY)
+        val json = window.localStorage.getItem(USER_KEY)
         if (json.isNullOrBlank()) {
             return null
         }
@@ -118,18 +124,8 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
     private fun saveUser(user: LoggedInUser) {
         val json = Json.encodeToString(user)
-        window.sessionStorage.setItem(USER_KEY, json)
+        window.localStorage.setItem(USER_KEY, json)
     }
-
-    private suspend fun exchangeCodeForTokens(
-        code: String
-    ): AuthenticationTokens {
-
-        TODO(
-            "Exchange authorization code with Keycloak token endpoint"
-        )
-    }
-
 
     private fun encodeURIComponent(value: String): String {
         return window.asDynamic().encodeURIComponent(value) as String
@@ -165,6 +161,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
     }
 
     override suspend fun callback() {
+        println("[callback] Started.")
         val currentPath = window.location.pathname
         val params = URLSearchParams(window.location.search)
         val code = params.get("code")
@@ -172,6 +169,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
         val error = params.get("error")
 
         if (!currentPath.contains("/oauth/callback") && code == null) {
+            println("[callback] Finished because of unrelated path: $currentPath")
             return
         }
 
@@ -191,7 +189,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
             requireNotNull(codeVerifier) { "OAuth code_verifier not found" }
 
             // Optional: validate state against the value saved during loginStart()
-            val savedState = loadRequestState()
+            val savedState = loadRequestState() ?: throw Exception()
 
             if (stateParam != savedState) {
                 error("OAuth state mismatch")
@@ -237,6 +235,36 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
                 "",
                 window.location.origin + window.location.pathname
             )
+
+            try {
+                runAuthenticated { tokens ->
+                    val config = ClientConfiguration(
+                        baseUrl = apiUrl,
+                        engine = Js,
+                        httpClientAuthorization = {
+                            defaultRequest {
+                                header(
+                                    "Authorization",
+                                    "Bearer ${tokens.accessToken}"
+                                )
+                            }
+                        }
+                    )
+                    when (val user = CurrentPublicClient(config).getV1PublicCurrentProfile(EnvVals.apiClientId)) {
+                        is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> {
+                            saveUser(user.body)
+                        }
+
+                        else -> {
+                            println("runAuthenticated FAILED: ${user::class.simpleName}")
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                println("runAuthenticated FAILED: ${e::class.simpleName}")
+                println("message: ${e.message}")
+                e.printStackTrace()
+            }
         }
     }
 }
