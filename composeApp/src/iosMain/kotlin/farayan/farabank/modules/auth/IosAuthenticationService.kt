@@ -72,7 +72,8 @@ class IosAuthenticationService(
             ) { configuration, error ->
 
                 if (configuration == null) {
-                    continuation.resumeWithException(Exception("Keycloak discovery failed: $error"))
+                    continuation.resumeWithException(
+                        Exception("Keycloak discovery failed: $error"))
                     return@discoverServiceConfigurationForIssuer
                 }
 
