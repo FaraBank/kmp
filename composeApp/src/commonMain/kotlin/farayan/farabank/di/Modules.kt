@@ -7,6 +7,7 @@ import farayan.farabank.data.MuseumApi
 import farayan.farabank.data.MuseumRepository
 import farayan.farabank.data.MuseumStorage
 import farayan.farabank.database.Database
+import farayan.farabank.modules.bankaccount.BankAccountFormViewModel
 import farayan.farabank.vm.AppViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -19,40 +20,39 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val commonModule: Module = module {
-    single {
-        val json = Json { ignoreUnknownKeys = true }
-        HttpClient {
-            install(ContentNegotiation) {
-                // TODO Fix API so it serves application/json
-                json(json, contentType = ContentType.Any)
-            }
-        }
-    }
+	single {
+		val json = Json { ignoreUnknownKeys = true }
+		HttpClient {
+			install(ContentNegotiation) {
+				// TODO Fix API so it serves application/json
+				json(json, contentType = ContentType.Any)
+			}
+		}
+	}
 
-    single<MuseumApi> { KtorMuseumApi(get()) }
-    single<MuseumStorage> { InMemoryMuseumStorage() }
-    single {
-        MuseumRepository(get(), get()).apply {
-            initialize()
-        }
-    }
+	single<MuseumApi> { KtorMuseumApi(get()) }
+	single<MuseumStorage> { InMemoryMuseumStorage() }
+	single {
+		MuseumRepository(get(), get()).apply {
+			initialize()
+		}
+	}
 
-    single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
-    single { get<Database>().bankAccountQueries }
-    single { BankAccountRepo(get()) }
-    viewModel {
-        AppViewModel(get())
-    }
+	single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
+	single { get<Database>().bankAccountQueries }
+	single { BankAccountRepo(get()) }
+	viewModel { AppViewModel(get()) }
+	viewModel { BankAccountFormViewModel() }
 }
 
 expect fun targetModule(): Module
 
 @Suppress("unused")
 fun initKoin() {
-    startKoin {
-        modules(
-            commonModule,
-            targetModule(),
-        )
-    }
+	startKoin {
+		modules(
+			commonModule,
+			targetModule(),
+		)
+	}
 }
