@@ -45,7 +45,11 @@ kotlin {
     }
 
     js {
-        browser()
+        browser() {
+            commonWebpackConfig {
+                outputFileName = "composeApp.js"
+            }
+        }
         binaries.executable()
         generateTypeScriptDefinitions()
     }
@@ -91,14 +95,7 @@ kotlin {
             implementation(libs.sqldelight.android.driver)
         }
 
-        wasmJsMain.dependencies {
-            implementation(libs.web.worker.driver)
-            implementation(devNpm("copy-webpack-plugin", "9.1.0"))
-            implementation(npm("@cashapp/sqldelight-sqljs-worker", "2.3.2"))
-            implementation(npm("sql.js", "1.8.0"))
-        }
-
-        jsMain.dependencies {
+        webMain.dependencies {
             implementation(libs.web.worker.driver)
             implementation(devNpm("copy-webpack-plugin", "9.1.0"))
             implementation(npm("@cashapp/sqldelight-sqljs-worker", "2.3.2"))
