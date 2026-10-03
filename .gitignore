@@ -30,3 +30,4 @@ obj/
 *.DotSettings.user
 node_modules/
 build/
+local.properties
