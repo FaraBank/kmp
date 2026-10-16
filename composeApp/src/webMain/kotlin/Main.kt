@@ -6,9 +6,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeViewport
-import farayan.farabank.App
-import farayan.farabank.di.initKoin
-import farayan.farabank.modules.auth.JsAuthenticationContract
+import no1.farabank.App
+import no1.farabank.di.initKoin
+import no1.farabank.modules.auth.JsAuthenticationContract
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin

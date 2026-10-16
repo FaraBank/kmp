@@ -1,4 +1,4 @@
-package farayan.farabank.modules.auth
+package no1.farabank.modules.auth
 
 import android.app.PendingIntent
 import android.content.Context
@@ -6,18 +6,18 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import farayan.farabank.AuthCallbackActivity
-import farayan.farabank.EnvVals.apiClientId
-import farayan.farabank.EnvVals.apiUrl
-import farayan.farabank.EnvVals.authCallbackUrl
-import farayan.farabank.EnvVals.authClientId
-import farayan.farabank.EnvVals.authUrl
-import farayan.farabank.api.client.ClientConfiguration
-import farayan.farabank.api.client.CurrentPublicClient
-import farayan.farabank.api.model.LoggedInUser
-import farayan.farabank.commons.SessionState
-import farayan.farabank.modules.authentication.AuthenticationContract
-import farayan.farabank.modules.authentication.AuthenticationTokens
+import no1.farabank.AuthCallbackActivity
+import no1.farabank.EnvVals.apiClientId
+import no1.farabank.EnvVals.apiUrl
+import no1.farabank.EnvVals.authCallbackUrl
+import no1.farabank.EnvVals.authClientId
+import no1.farabank.EnvVals.authUrl
+import no1.farabank.api.client.ClientConfiguration
+import no1.farabank.api.client.CurrentPublicClient
+import no1.farabank.api.model.LoggedInUser
+import no1.farabank.commons.SessionState
+import no1.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.authentication.AuthenticationTokens
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.runBlocking

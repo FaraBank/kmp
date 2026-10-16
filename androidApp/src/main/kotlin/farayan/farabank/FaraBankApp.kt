@@ -1,9 +1,9 @@
-package farayan.farabank
+package no1.farabank
 
 import android.app.Application
-import farayan.farabank.di.appModule
-import farayan.farabank.di.commonModule
-import farayan.farabank.di.targetModule
+import no1.farabank.di.appModule
+import no1.farabank.di.commonModule
+import no1.farabank.di.targetModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 

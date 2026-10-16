@@ -1,0 +1,10 @@
+package no1.farabank
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+sealed class NavigationPaths {
+    @Serializable object Preparing : NavigationPaths()
+    @Serializable object Home : NavigationPaths()
+    @Serializable object Authenticate : NavigationPaths()
+}

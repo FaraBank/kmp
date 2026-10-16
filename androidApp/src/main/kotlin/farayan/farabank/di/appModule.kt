@@ -1,8 +1,8 @@
-package farayan.farabank.di
+package no1.farabank.di
 
-import farayan.farabank.modules.auth.AndroidAuthenticationContract
-import farayan.farabank.modules.auth.AndroidAuthenticationService
-import farayan.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.auth.AndroidAuthenticationContract
+import no1.farabank.modules.auth.AndroidAuthenticationService
+import no1.farabank.modules.authentication.AuthenticationContract
 import org.koin.core.module.Module
 import org.koin.dsl.module
 

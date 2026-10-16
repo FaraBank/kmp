@@ -1,4 +1,4 @@
-package farayan.farabank
+package no1.farabank
 
 actual object EnvVals {
     actual val authUrl: String = "http://10.0.2.2:10011/realms/fb"

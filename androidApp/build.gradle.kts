@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "farayan.farabank"
+    namespace = "no1.farabank"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "farayan.farabank"
+        applicationId = "no1.farabank"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

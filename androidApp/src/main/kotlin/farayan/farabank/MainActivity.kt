@@ -1,4 +1,4 @@
-package farayan.farabank
+package no1.farabank
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

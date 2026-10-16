@@ -21,7 +21,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "farayan.farabank.shared"
+        namespace = "no1.farabank.commons"
         compileSdk = 37
         minSdk = 24
 
@@ -160,9 +160,9 @@ openApiGenerate {
     library.set("multiplatform")
     inputSpec.set(layout.projectDirectory.file("swagger/PublicVersion1.json").asFile.absolutePath)
     outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.absolutePath)
-    packageName.set("farayan.farabank.api")
-    apiPackage.set("farayan.farabank.api.endpoints")
-    modelPackage.set("farayan.farabank.api.models")
+    packageName.set("no1.farabank.api")
+    apiPackage.set("no1.farabank.api.endpoints")
+    modelPackage.set("no1.farabank.api.models")
     configOptions.set(mapOf(
         "serializationLibrary" to "kotlinx_serialization",
         "enumPropertyNaming" to "UPPERCASE",
@@ -175,7 +175,7 @@ apiClientGenerator {
         create("openapi") { // registers a task named generateOpenapi
             outputDirectory = file("build/generated/api")
             openApiFile = file("swagger/PublicVersion1.json")
-            basePackage = "farayan.farabank.api"
+            basePackage = "no1.farabank.api"
         }
         // you can declare multiple generators
     }
@@ -184,7 +184,7 @@ apiClientGenerator {
 sqldelight {
     databases {
         create("Database") {
-            packageName.set("farayan.farabank.database")
+            packageName.set("no1.farabank.database")
         }
     }
 }

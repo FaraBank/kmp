@@ -1,4 +1,4 @@
-package farayan.farabank.modules.auth
+package no1.farabank.modules.auth
 
 
 interface AndroidAuthenticationContract {

@@ -1,4 +1,4 @@
-package farayan.farabank.di
+package no1.farabank.di
 
 import org.koin.core.module.Module
 import org.koin.dsl.module

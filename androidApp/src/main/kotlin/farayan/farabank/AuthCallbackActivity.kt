@@ -1,11 +1,11 @@
-package farayan.farabank
+package no1.farabank
 
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Text
-import farayan.farabank.modules.auth.AndroidAuthenticationContract
+import no1.farabank.modules.auth.AndroidAuthenticationContract
 import kotlinx.coroutines.runBlocking
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationResponse
