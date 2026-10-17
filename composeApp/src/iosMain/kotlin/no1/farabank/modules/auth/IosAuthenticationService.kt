@@ -20,6 +20,7 @@ import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationTokens
+import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -176,6 +177,8 @@ class IosAuthenticationService(
         state.performActionWithFreshTokens { accessToken, idToken, error ->
             val config = ClientConfiguration(
                 baseUrl = API_URL,
+                // CIO cannot open TLS sessions on Kotlin/Native.
+                engine = Darwin,
                 httpClientAuthorization = {
                     defaultRequest {
                         header("Authorization", "Bearer $accessToken")

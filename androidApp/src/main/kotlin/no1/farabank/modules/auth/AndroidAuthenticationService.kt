@@ -49,8 +49,6 @@ class AndroidAuthenticationService(
     private val context: Context,
 ) : AuthenticationContract, AndroidAuthenticationContract {
 
-    private val authConfig = AuthConfig()
-
     private val issuer = AUTH_REALM_URL.toUri()
 
     private val redirectUri = AUTH_CALLBACK_URL.toUri()
@@ -61,7 +59,6 @@ class AndroidAuthenticationService(
         context,
         AppAuthConfiguration.Builder()
             .setConnectionBuilder(connectionBuilder)
-            .setSkipIssuerHttpsCheck(!authConfig.tlsNeeded)
             .build()
     )
 

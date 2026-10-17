@@ -29,14 +29,13 @@ kotlin {
             enable = true
         }
 
-        @OptIn(ExperimentalKotlinGradlePluginApi::class)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
         }
     }
 
     wasmJs {
-        browser(){
+        browser{
             commonWebpackConfig {
                 outputFileName = "composeApp.js"
             }
@@ -45,7 +44,7 @@ kotlin {
     }
 
     js {
-        browser() {
+        browser {
             commonWebpackConfig {
                 outputFileName = "composeApp.js"
             }
