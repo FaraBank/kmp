@@ -1,7 +1,7 @@
 package no1.farabank.modules.auth
 
-import no1.farabank.EnvVals
-import no1.farabank.EnvVals.apiUrl
+import no1.farabank.BuildConfig
+import no1.farabank.BuildConfig.API_URL
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -82,9 +82,9 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		window.localStorage.setItem(PKCE_VERIFIER_KEY, codeVerifier)
 
 		val authorizationUrl =
-			"${EnvVals.authUrl}/protocol/openid-connect/auth" +
-				"?client_id=${EnvVals.authClientId}" +
-				"&redirect_uri=${encodeURIComponent(EnvVals.authCallbackUrl)}" +
+			"${BuildConfig.AUTH_REALM_URL}/protocol/openid-connect/auth" +
+				"?client_id=${BuildConfig.AUTH_CLIENT_ID}" +
+				"&redirect_uri=${encodeURIComponent(BuildConfig.AUTH_CALLBACK_URL)}" +
 				"&response_type=code" +
 				"&scope=openid" +
 				"&state=$state" +
@@ -196,7 +196,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		if (code != null) {
 			val stateParam = params.get("state")
 
-			val tokenEndpoint = "${EnvVals.authUrl}/protocol/openid-connect/token"
+			val tokenEndpoint = "${BuildConfig.AUTH_REALM_URL}/protocol/openid-connect/token"
 
 			// The code_verifier must be the one generated during loginStart()
 			val codeVerifier = window.localStorage.getItem(PKCE_VERIFIER_KEY)
@@ -214,11 +214,11 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 			val body = buildString {
 				append("grant_type=authorization_code")
 				append("&client_id=")
-				append(encodeURIComponent(EnvVals.authClientId))
+				append(encodeURIComponent(BuildConfig.AUTH_CLIENT_ID))
 				append("&code=")
 				append(encodeURIComponent(code))
 				append("&redirect_uri=")
-				append(encodeURIComponent(EnvVals.authCallbackUrl))
+				append(encodeURIComponent(BuildConfig.AUTH_CALLBACK_URL))
 				append("&code_verifier=")
 				append(encodeURIComponent(codeVerifier))
 			}
@@ -254,7 +254,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 			try {
 				runAuthenticated { tokens ->
 					val config = ClientConfiguration(
-						baseUrl = apiUrl,
+						baseUrl = API_URL,
 						engine = Js,
 						httpClientAuthorization = {
 							defaultRequest {
@@ -265,7 +265,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 							}
 						}
 					)
-					when (val user = CurrentPublicClient(config).getV1PublicCurrentProfile(EnvVals.apiClientId)) {
+					when (val user = CurrentPublicClient(config).getV1PublicCurrentProfile(BuildConfig.API_CLIENT_ID)) {
 						is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> {
 							saveUser(user.body)
 						}

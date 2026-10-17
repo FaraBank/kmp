@@ -88,6 +88,9 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets {
+        androidMain {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+        }
         androidMain.dependencies {
             implementation(libs.androidx.compose.ui.tooling.preview)
             implementation(libs.androidx.activity.compose)
@@ -95,6 +98,9 @@ kotlin {
             implementation(libs.sqldelight.android.driver)
         }
 
+        webMain {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+        }
         webMain.dependencies {
             implementation(libs.web.worker.driver)
             implementation(devNpm("copy-webpack-plugin", "9.1.0"))
@@ -102,6 +108,9 @@ kotlin {
             implementation(npm("sql.js", "1.8.0"))
         }
 
+        iosMain {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+        }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqldelight.native.driver)
@@ -195,4 +204,118 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 tasks.matching { it.name.contains("prepareAndroid") && it.name.contains("ArtProfile") }.configureEach {
     dependsOn("generateOpenapi")
+}
+
+val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = mapOf(
+    "dev" to mapOf(
+        "and" to mapOf(
+            "authClientId" to "KMP\$AND",
+            "apiClientId" to "KMP\$AND#1",
+        ),
+        "ios" to mapOf(
+            "authClientId" to "KMP\$IOS",
+            "apiClientId" to "KMP\$IOS#1",
+        ),
+        "web" to mapOf(
+            "authClientId" to "KMP\$WEB",
+            "apiClientId" to "KMP\$WEB#1",
+        ),
+    ),
+)
+
+val fbEnv = providers.environmentVariable("FB_ENV").orElse("dev")
+val authRealmUrl = providers.environmentVariable("FB_AUTH_REALM_URL")
+val apiUrl = providers.environmentVariable("FB_API_URL")
+val authCallbackUrl = providers.environmentVariable("FB_AUTH_CALLBACK").orElse("farabank://oauth/callback")
+
+val buildConfigFields = listOf(
+    "authClientId" to "AUTH_CLIENT_ID",
+    "apiClientId" to "API_CLIENT_ID",
+)
+
+fun writeBuildConfig(platformKey: String) {
+    val env = fbEnv.get()
+    val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() }
+        ?: error("FB_AUTH_REALM_URL environment variable is not defined.")
+    val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() }
+        ?: error("FB_API_URL environment variable is not defined.")
+    val callbackUrl = authCallbackUrl.get()
+    val settings = buildConfigEnvironments[env]?.get(platformKey)
+        ?: error("FB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
+    val missing = buildConfigFields.map { it.first }.filter { settings[it].isNullOrEmpty() }
+    if (missing.isNotEmpty()) {
+        error("BuildConfig settings are missing for $platformKey: ${missing.joinToString()}.")
+    }
+    val constants = listOf(
+        "AUTH_REALM_URL" to authRealmUrl,
+        "AUTH_CALLBACK_URL" to callbackUrl,
+        "AUTH_CLIENT_ID" to settings.getValue("authClientId"),
+        "API_URL" to resolvedApiUrl,
+        "API_CLIENT_ID" to settings.getValue("apiClientId"),
+    ).joinToString("\n") { (constName, value) ->
+        "    const val $constName: String = ${kotlinLiteral(value)}"
+    }
+    val directory = layout.buildDirectory.dir("generated/platform/config").get().asFile
+    listOf("android", "ios", "web").forEach { folder ->
+        directory.resolve(folder).deleteRecursively()
+    }
+    directory.mkdirs()
+    directory.resolve("BuildConfig.kt").writeText(
+        """
+        |package no1.farabank
+        |
+        |object BuildConfig {
+        |    const val ENVIRONMENT: String = ${kotlinLiteral(env)}
+        |    const val PLATFORM: String = ${kotlinLiteral(platformKey)}
+        |$constants
+        |}
+        |
+        """.trimMargin()
+    )
+}
+
+val buildConfigCompiles = linkedMapOf(
+    "and" to mutableListOf<TaskProvider<out Task>>(),
+    "ios" to mutableListOf(),
+    "web" to mutableListOf(),
+)
+kotlin.targets.all {
+    val platformKey = when {
+        name.contains("android", ignoreCase = true) -> "and"
+        name.contains("ios", ignoreCase = true) -> "ios"
+        name == "js" || name == "wasmJs" -> "web"
+        else -> null
+    } ?: return@all
+    compilations.all {
+        val compileTask = compileTaskProvider
+        buildConfigCompiles.getValue(platformKey).add(compileTask)
+        compileTask.configure {
+            inputs.property("fbEnv", fbEnv)
+            inputs.property("authRealmUrl", authRealmUrl.orElse(""))
+            inputs.property("apiUrl", apiUrl.orElse(""))
+            inputs.property("authCallbackUrl", authCallbackUrl)
+            doFirst {
+                writeBuildConfig(platformKey)
+            }
+        }
+    }
+}
+val androidCompiles = buildConfigCompiles.getValue("and")
+val iosCompiles = buildConfigCompiles.getValue("ios")
+val webCompiles = buildConfigCompiles.getValue("web")
+iosCompiles.forEach { compileTask ->
+    compileTask.configure { mustRunAfter(*androidCompiles.toTypedArray()) }
+}
+webCompiles.forEach { compileTask ->
+    compileTask.configure { mustRunAfter(*(androidCompiles + iosCompiles).toTypedArray()) }
+}
+
+private fun kotlinLiteral(value: String): String {
+    val escaped = value
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\$", "\\$")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    return "\"$escaped\""
 }

@@ -7,11 +7,11 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import no1.farabank.AuthCallbackActivity
-import no1.farabank.EnvVals.apiClientId
-import no1.farabank.EnvVals.apiUrl
-import no1.farabank.EnvVals.authCallbackUrl
-import no1.farabank.EnvVals.authClientId
-import no1.farabank.EnvVals.authUrl
+import no1.farabank.BuildConfig.API_CLIENT_ID
+import no1.farabank.BuildConfig.API_URL
+import no1.farabank.BuildConfig.AUTH_CALLBACK_URL
+import no1.farabank.BuildConfig.AUTH_CLIENT_ID
+import no1.farabank.BuildConfig.AUTH_REALM_URL
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -51,9 +51,9 @@ class AndroidAuthenticationService(
 
     private val authConfig = AuthConfig()
 
-    private val issuer = authUrl.toUri()
+    private val issuer = AUTH_REALM_URL.toUri()
 
-    private val redirectUri = authCallbackUrl.toUri()
+    private val redirectUri = AUTH_CALLBACK_URL.toUri()
 
     val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
 
@@ -75,7 +75,7 @@ class AndroidAuthenticationService(
         // 3. Create authorization request
         val request = AuthorizationRequest.Builder(
             configuration,
-            authClientId,
+            AUTH_CLIENT_ID,
             ResponseTypeValues.CODE,
             redirectUri
         )
@@ -121,7 +121,7 @@ class AndroidAuthenticationService(
             persistState(authState, tokenResponse!!, ex)
             runBlocking {
                 val config = ClientConfiguration(
-                    baseUrl = apiUrl,
+                    baseUrl = API_URL,
                     httpClientAuthorization = {
                         defaultRequest {
                             header("Authorization", "Bearer ${tokenResponse.accessToken}")
@@ -130,7 +130,7 @@ class AndroidAuthenticationService(
                 )
 
                 val api = CurrentPublicClient(config)
-                when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
+                when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
                     is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
                     is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
                 }

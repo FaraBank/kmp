@@ -9,11 +9,11 @@ import cocoapods.AppAuth.OIDScopeOpenID
 import cocoapods.AppAuth.OIDScopeProfile
 import cocoapods.AppAuth.OIDServiceConfiguration
 import cocoapods.AppAuth.authStateByPresentingAuthorizationRequest
-import no1.farabank.EnvVals.apiClientId
-import no1.farabank.EnvVals.apiUrl
-import no1.farabank.EnvVals.authCallbackUrl
-import no1.farabank.EnvVals.authClientId
-import no1.farabank.EnvVals.authUrl
+import no1.farabank.BuildConfig.API_CLIENT_ID
+import no1.farabank.BuildConfig.API_URL
+import no1.farabank.BuildConfig.AUTH_CALLBACK_URL
+import no1.farabank.BuildConfig.AUTH_CLIENT_ID
+import no1.farabank.BuildConfig.AUTH_REALM_URL
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -57,12 +57,12 @@ class IosAuthenticationService(
     override suspend fun login(callback: (() -> Unit)?) {
         suspendCancellableCoroutine { continuation ->
 
-            val issuer = NSURL.URLWithString(authUrl) ?: run {
+            val issuer = NSURL.URLWithString(AUTH_REALM_URL) ?: run {
                 continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
                 return@suspendCancellableCoroutine
             }
 
-            val redirectUri = NSURL.URLWithString(authCallbackUrl) ?: run {
+            val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL) ?: run {
                 continuation.resumeWithException(IllegalArgumentException("Invalid redirect URI"))
                 return@suspendCancellableCoroutine
             }
@@ -95,7 +95,7 @@ class IosAuthenticationService(
     ) {
         val request = OIDAuthorizationRequest(
             configuration = configuration,
-            clientId = authClientId,
+            clientId = AUTH_CLIENT_ID,
             clientSecret = null,
             scopes = listOf(
                 OIDScopeOpenID,
@@ -175,7 +175,7 @@ class IosAuthenticationService(
 
         state.performActionWithFreshTokens { accessToken, idToken, error ->
             val config = ClientConfiguration(
-                baseUrl = apiUrl,
+                baseUrl = API_URL,
                 httpClientAuthorization = {
                     defaultRequest {
                         header("Authorization", "Bearer $accessToken")
@@ -185,7 +185,7 @@ class IosAuthenticationService(
 
             val api = CurrentPublicClient(config)
             runBlocking {
-                when (val user = api.getV1PublicCurrentProfile(apiClientId)) {
+                when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
                     is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, callback)
                     is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
                 }
