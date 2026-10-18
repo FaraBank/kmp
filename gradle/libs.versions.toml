@@ -18,6 +18,7 @@ lifecycleCompose = "2.11.0"
 sqldelight = "2.3.2"
 openapi-generator = "7.25.0"
 kotlinx-datetime = "0.8.0"
+kotlinx-coroutines = "1.10.2"
 webWorkerDriver = "2.3.2"
 
 [libraries]
@@ -51,6 +52,9 @@ navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-co
 sqldelight-primitive-adapters = { module = "app.cash.sqldelight:primitive-adapters", version.ref = "sqldelight" }
 sqldelight-async-extensions = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 web-worker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "webWorkerDriver" }
 
 [plugins]

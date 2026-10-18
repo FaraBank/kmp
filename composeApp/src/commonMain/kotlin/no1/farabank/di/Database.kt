@@ -31,8 +31,10 @@ expect class DatabaseDriverFactory {
     fun createDriver(): SqlDriver
 }
 
-fun createDatabase(driverFactory: DatabaseDriverFactory): Database {
-    val driver = driverFactory.createDriver()
+fun createDatabase(driverFactory: DatabaseDriverFactory): Database =
+    createDatabase(driverFactory.createDriver())
+
+fun createDatabase(driver: SqlDriver): Database {
     val database = Database(
         driver,
         BankAccountEntity.Adapter(

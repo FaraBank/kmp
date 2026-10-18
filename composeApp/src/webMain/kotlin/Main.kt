@@ -64,4 +64,4 @@ private fun ApplyDocumentLocale() {
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun applyDocumentLocale(title: String, language: String, direction: String): Unit =
-    js("document.title = title; document.documentElement.lang = language; document.documentElement.dir = direction")
+    js("{ document.title = title; document.documentElement.lang = language; document.documentElement.dir = direction }")
