@@ -1,4 +1,3 @@
 package no1.farabank.commons
 
-enum class RelationTypes {
-}
+enum class RelationTypes
