@@ -197,6 +197,10 @@ sqldelight {
     }
 }
 
+compose.resources {
+    packageOfResClass = "no1.farabank.generated.resources"
+}
+
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     dependsOn(tasks.named("generateOpenapi"))
 }

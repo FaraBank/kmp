@@ -31,37 +31,39 @@ fun App() {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     ) {
-        Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(5.dp)) {
-            val navController: NavHostController = rememberNavController()
-            NavHost(navController = navController, startDestination = NavigationPaths.Preparing) {
-                composable<NavigationPaths.Preparing> {
-                    LoadingScreen()
-                }
-                composable<NavigationPaths.Authenticate> {
-                    AuthenticateScreen(viewModel)
-                }
-                composable<NavigationPaths.Home> {
-                    HomeScreen(viewModel)
-                }
-            }
-
-            LaunchedEffect(state.value) {
-                when (state.value) {
-                    is SessionState.Unauthenticated -> {
-                        navController.navigate(NavigationPaths.Authenticate) {
-                            popUpTo(0)
-                        }
+        LocalizedContent {
+            Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(5.dp)) {
+                val navController: NavHostController = rememberNavController()
+                NavHost(navController = navController, startDestination = NavigationPaths.Preparing) {
+                    composable<NavigationPaths.Preparing> {
+                        LoadingScreen()
                     }
-
-                    is SessionState.Authenticated -> {
-                        navController.navigate(NavigationPaths.Home) {
-                            popUpTo(0)
-                        }
+                    composable<NavigationPaths.Authenticate> {
+                        AuthenticateScreen(viewModel)
                     }
+                    composable<NavigationPaths.Home> {
+                        HomeScreen(viewModel)
+                    }
+                }
 
-                    else -> {
-                        navController.navigate(NavigationPaths.Preparing) {
-                            popUpTo(0)
+                LaunchedEffect(state.value) {
+                    when (state.value) {
+                        is SessionState.Unauthenticated -> {
+                            navController.navigate(NavigationPaths.Authenticate) {
+                                popUpTo(0)
+                            }
+                        }
+
+                        is SessionState.Authenticated -> {
+                            navController.navigate(NavigationPaths.Home) {
+                                popUpTo(0)
+                            }
+                        }
+
+                        else -> {
+                            navController.navigate(NavigationPaths.Preparing) {
+                                popUpTo(0)
+                            }
                         }
                     }
                 }

@@ -10,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.login_or_register
 import no1.farabank.vm.AppViewModel
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AuthenticateScreen(viewModel: AppViewModel) {
@@ -22,7 +25,7 @@ fun AuthenticateScreen(viewModel: AppViewModel) {
 		Button(
 			onClick = viewModel::login
 		) {
-			Text("Login or Register")
+			Text(stringResource(Res.string.login_or_register))
 		}
 	}
 }
