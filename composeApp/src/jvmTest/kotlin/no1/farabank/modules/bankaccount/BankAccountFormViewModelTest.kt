@@ -1,5 +1,6 @@
 package no1.farabank.modules.bankaccount
 
+import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

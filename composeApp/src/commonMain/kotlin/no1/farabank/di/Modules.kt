@@ -7,7 +7,7 @@ import no1.farabank.data.MuseumApi
 import no1.farabank.data.MuseumRepository
 import no1.farabank.data.MuseumStorage
 import no1.farabank.database.Database
-import no1.farabank.modules.bankaccount.BankAccountFormViewModel
+import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.vm.AppViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation

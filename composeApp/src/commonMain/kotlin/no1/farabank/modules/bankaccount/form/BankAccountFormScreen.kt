@@ -1,4 +1,4 @@
-package no1.farabank.modules.bankaccount
+package no1.farabank.modules.bankaccount.form
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text

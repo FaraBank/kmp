@@ -10,7 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import no1.farabank.modules.bankaccount.BankAccountFormViewModel
+import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.WithTestOwners
 import no1.farabank.testing.authenticatedSession

@@ -1,4 +1,4 @@
-package no1.farabank.modules.bankaccount
+package no1.farabank.modules.bankaccount.form
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
