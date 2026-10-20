@@ -156,7 +156,10 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.sqldelight.primitive.adapters)
+			implementation(libs.sqldelight.coroutines.extensions)
             implementation(libs.kotlinx.datetime)
+
+			implementation(libs.kotlinx.coroutines.core)
         }
         commonMain {
             kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/commonMain/kotlin"))
@@ -273,7 +276,7 @@ fun writeBuildConfig(platformKey: String) {
         "API_URL" to resolvedApiUrl,
         "API_CLIENT_ID" to settings.getValue("apiClientId"),
     ).joinToString("\n") { (constName, value) ->
-        "    const val $constName: String = ${kotlinLiteral(value)}"
+        "    actual val $constName: String = ${kotlinLiteral(value)}"
     }
     val directory = layout.buildDirectory.dir("generated/platform/config").get().asFile
     listOf("android", "ios", "web").forEach { folder ->
@@ -284,9 +287,9 @@ fun writeBuildConfig(platformKey: String) {
         """
         |package no1.farabank
         |
-        |object BuildConfig {
-        |    const val ENVIRONMENT: String = ${kotlinLiteral(env)}
-        |    const val PLATFORM: String = ${kotlinLiteral(platformKey)}
+        |actual object BuildConfig {
+        |    actual val ENVIRONMENT: String = ${kotlinLiteral(env)}
+        |    actual val PLATFORM: String = ${kotlinLiteral(platformKey)}
         |$constants
         |}
         |

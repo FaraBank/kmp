@@ -17,12 +17,12 @@ import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
-import no1.farabank.modules.authentication.AuthenticationTokens
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
+import org.json.JSONObject
 import net.openid.appauth.AppAuthConfiguration
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthState.AuthStateAction
@@ -46,171 +46,226 @@ private const val USER_DETAILS_KEY = "USER_DETAILS"
 private const val AUTH_TAG = "Auth"
 
 class AndroidAuthenticationService(
-    private val context: Context,
+	private val context: Context,
 ) : AuthenticationContract, AndroidAuthenticationContract {
 
-    private val issuer = AUTH_REALM_URL.toUri()
+	private val issuer = AUTH_REALM_URL.toUri()
 
-    private val redirectUri = AUTH_CALLBACK_URL.toUri()
+	private val redirectUri = AUTH_CALLBACK_URL.toUri()
 
-    val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
+	val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
 
-    private val authService = AuthorizationService(
-        context,
-        AppAuthConfiguration.Builder()
-            .setConnectionBuilder(connectionBuilder)
-            .build()
-    )
+	private val authService = AuthorizationService(
+		context,
+		AppAuthConfiguration.Builder()
+			.setConnectionBuilder(connectionBuilder)
+			.build()
+	)
 
-    override suspend fun login(callback: (() -> Unit)?) {
-        // 1. Get Keycloak OIDC configuration
-        val configuration = getConfig()
+	override suspend fun login(callback: (() -> Unit)?) {
+		// 1. Get Keycloak OIDC configuration
+		val configuration = getConfig()
 
-        // 2. Generate PKCE verifier
-        val codeVerifier = CodeVerifierUtil.generateRandomCodeVerifier()
+		// 2. Generate PKCE verifier
+		val codeVerifier = CodeVerifierUtil.generateRandomCodeVerifier()
 
-        // 3. Create authorization request
-        val request = AuthorizationRequest.Builder(
-            configuration,
-            AUTH_CLIENT_ID,
-            ResponseTypeValues.CODE,
-            redirectUri
-        )
-            .setCodeVerifier(codeVerifier)
-            .setScopes("openid", "profile", "email")
-            .build()
+		// 3. Create authorization request
+		val request = AuthorizationRequest.Builder(
+			configuration,
+			AUTH_CLIENT_ID,
+			ResponseTypeValues.CODE,
+			redirectUri
+		)
+			.setCodeVerifier(codeVerifier)
+			.setScopes("openid", "profile", "email")
+			.build()
 
-        authService.performAuthorizationRequest(
-            request,
-            PendingIntent.getActivity(context, 1001, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE),
-            PendingIntent.getActivity(context, 1002, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE)
-        )
-    }
+		authService.performAuthorizationRequest(
+			request,
+			PendingIntent.getActivity(context, 1001, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE),
+			PendingIntent.getActivity(context, 1002, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE)
+		)
+	}
 
-    override fun state(): SessionState {
-        val authState = getAuthState()
-        val user = getLoggedInUser()
-        Log.i(AUTH_TAG, "authState: ${authState.isAuthorized} && user: ${user?.globalID}")
-        return if (authState.isAuthorized && user != null) {
-            SessionState.Authenticated(user, authState.accessToken!!)
-        } else {
-            SessionState.Unauthenticated
-        }
-    }
+	override fun state(): SessionState {
+		val authState = getAuthState()
+		val user = getLoggedInUser()
+		Log.i(AUTH_TAG, "authState: ${authState.isAuthorized} && user: ${user?.globalID}")
+		return if (authState.isAuthorized && user != null) {
+			SessionState.Authenticated(user, authState.accessToken!!)
+		} else {
+			SessionState.Unauthenticated
+		}
+	}
 
-    private fun getLoggedInUser(): LoggedInUser? {
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        val json = sharedPreferences.getString(USER_DETAILS_KEY, null)
-        return json?.let { Json.decodeFromString<LoggedInUser>(json) }
-    }
+	private fun getLoggedInUser(): LoggedInUser? {
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		val json = sharedPreferences.getString(USER_DETAILS_KEY, null)
+		return json?.let { Json.decodeFromString<LoggedInUser>(json) }
+	}
 
-    override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
-        val authState = getAuthState()
-        Log.i(AUTH_TAG, "login finish starts")
-        if (response !is AuthorizationResponse) {
-            return
-        }
-        authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
-            if (tokenResponse == null) {
-                Log.e(AUTH_TAG, "Token request failed", ex)
-            }
-            Log.d(AUTH_TAG, "Token response received")
-            persistState(authState, tokenResponse!!, ex)
-            runBlocking {
-                val config = ClientConfiguration(
-                    baseUrl = API_URL,
-                    httpClientAuthorization = {
-                        defaultRequest {
-                            header("Authorization", "Bearer ${tokenResponse.accessToken}")
-                        }
-                    }
-                )
+	override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
+		Log.i(AUTH_TAG, "login finish starts")
+		if (response !is AuthorizationResponse) {
+			return
+		}
+		// The authorization response carries the issuer configuration and client id.
+		// Token refresh cannot be built without it.
+		val authState = AuthState(response, null)
+		authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
+			if (tokenResponse == null) {
+				Log.e(AUTH_TAG, "Token request failed", ex)
+				return@performTokenRequest
+			}
+			Log.d(AUTH_TAG, "Token response received")
+			persistState(authState, tokenResponse)
+			runBlocking {
+				val config = ClientConfiguration(
+					baseUrl = API_URL,
+					httpClientAuthorization = {
+						defaultRequest {
+							header("Authorization", "Bearer ${tokenResponse.accessToken}")
+						}
+					}
+				)
 
-                val api = CurrentPublicClient(config)
-                when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
-                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
-                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
-                }
-            }
-        }
-    }
+				val api = CurrentPublicClient(config)
+				when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
+					is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
+					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
+				}
+			}
+		}
+	}
 
-    private fun persistUser(user: LoggedInUser, onEnd: (() -> Unit)?) {
-        Log.i(AUTH_TAG, "persistUser")
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        sharedPreferences.edit {
-            putString(USER_DETAILS_KEY, Json.encodeToString(user))
-        }
-        onEnd?.invoke()
-    }
+	private fun persistUser(user: LoggedInUser, onEnd: (() -> Unit)?) {
+		Log.i(AUTH_TAG, "persistUser")
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		sharedPreferences.edit {
+			putString(USER_DETAILS_KEY, Json.encodeToString(user))
+		}
+		onEnd?.invoke()
+	}
 
-    override suspend fun <T> runAuthenticated(action: suspend (authenticationTokens: AuthenticationTokens) -> T): T {
-        val authState = getAuthState()
-        var result: T? = null
-        authState.performActionWithFreshTokens(authService, object : AuthStateAction {
-            override fun execute(
-                accessToken: String?,
-                idToken: String?,
-                ex: AuthorizationException?
-            ) {
-                if (ex != null) {
-                    return
-                }
+	override suspend fun <T> runAuthenticated(action: suspend (clientConfiguration: ClientConfiguration) -> T): T {
+		val authState = authStateWithConfiguration()
+		val accessToken = suspendCancellableCoroutine { continuation ->
+			try {
+				authState.performActionWithFreshTokens(authService, object : AuthStateAction {
+					override fun execute(
+						accessToken: String?,
+						idToken: String?,
+						ex: AuthorizationException?
+					) {
+						if (!continuation.isActive) {
+							return
+						}
+						if (ex != null) {
+							continuation.resumeWithException(ex)
+							return
+						}
+						if (accessToken == null) {
+							continuation.resumeWithException(IllegalStateException("Access token is null"))
+							return
+						}
+						saveAuthState(authState)
+						continuation.resume(accessToken)
+					}
+				})
+			} catch (ex: Exception) {
+				if (continuation.isActive) {
+					continuation.resumeWithException(ex)
+				}
+			}
+		}
 
-                result = runBlocking {
-                    action(AuthenticationTokens(accessToken!!, "", idToken!!, 0))
-                }
-            }
-        })
+		val clientConfiguration = ClientConfiguration(baseUrl = API_URL, httpClientAuthorization = {
+			defaultRequest {
+				header("Authorization", "Bearer $accessToken")
+			}
+		})
+		return action(clientConfiguration)
+	}
 
-        return result ?: throw Exception("")
-    }
+	override fun logout() {
+		clearAuthState()
+		clearUserDetails()
+	}
 
-    override fun logout() {
-        clearAuthState()
-        clearUserDetails()
-    }
+	private fun clearUserDetails() {
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		sharedPreferences.edit {
+			remove(USER_DETAILS_KEY)
+		}
+	}
 
-    private fun clearUserDetails() {
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        sharedPreferences.edit {
-            remove(USER_DETAILS_KEY)
-        }
-    }
+	private fun clearAuthState() {
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		sharedPreferences.edit {
+			remove(AUTH_STATE_KEY)
+		}
+	}
 
-    private fun clearAuthState() {
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        sharedPreferences.edit {
-            remove(AUTH_STATE_KEY)
-        }
-    }
+	private fun persistState(authState: AuthState, tokenResponse: TokenResponse) {
+		authState.update(tokenResponse, null)
+		saveAuthState(authState)
+	}
 
-    private fun persistState(authState: AuthState, tokenResponse: TokenResponse, ex: AuthorizationException?) {
-        authState.update(tokenResponse, ex)
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        sharedPreferences.edit {
-            putString(AUTH_STATE_KEY, authState.jsonSerializeString())
-        }
-    }
+	private fun saveAuthState(authState: AuthState) {
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		sharedPreferences.edit {
+			putString(AUTH_STATE_KEY, authState.jsonSerializeString())
+		}
+	}
 
-    private fun getAuthState(): AuthState {
-        val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        val json = sharedPreferences.getString(AUTH_STATE_KEY, null)
-        val authState = json?.let { AuthState.jsonDeserialize(it) } ?: AuthState()
-        return authState
-    }
+	/**
+	 * Sessions saved before the authorization response was persisted can still refresh,
+	 * once the issuer configuration is attached without dropping the existing tokens.
+	 */
+	private suspend fun authStateWithConfiguration(): AuthState {
+		val current = getAuthState()
+		if (!current.isAuthorized) {
+			throw IllegalStateException("Authentication required")
+		}
+		if (current.lastAuthorizationResponse != null) {
+			return current
+		}
 
-    private suspend fun getConfig(): AuthorizationServiceConfiguration = suspendCancellableCoroutine { continuation ->
-        AuthorizationServiceConfiguration.fetchFromIssuer(
-            issuer,
-            { configuration, ex ->
-                if (configuration != null) {
-                    continuation.resume(configuration)
-                } else {
-                    continuation.resumeWithException(ex ?: Exception("Unable to obtain Keycloak configuration"))
-                }
-            },
-            connectionBuilder
-        )
-    }
+		val configuration = getConfig()
+		val request = AuthorizationRequest.Builder(
+			configuration,
+			AUTH_CLIENT_ID,
+			ResponseTypeValues.CODE,
+			redirectUri
+		)
+			.setScopes("openid", "profile", "email")
+			.build()
+		val authorizationResponse = AuthorizationResponse.Builder(request).build()
+		val json = JSONObject(current.jsonSerializeString())
+		json.put("lastAuthorizationResponse", authorizationResponse.jsonSerialize())
+		val restored = AuthState.jsonDeserialize(json.toString())
+		saveAuthState(restored)
+		return restored
+	}
+
+	private fun getAuthState(): AuthState {
+		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+		val json = sharedPreferences.getString(AUTH_STATE_KEY, null)
+		val authState = json?.let { AuthState.jsonDeserialize(it) } ?: AuthState()
+		return authState
+	}
+
+	private suspend fun getConfig(): AuthorizationServiceConfiguration = suspendCancellableCoroutine { continuation ->
+		AuthorizationServiceConfiguration.fetchFromIssuer(
+			issuer,
+			{ configuration, ex ->
+				if (configuration != null) {
+					continuation.resume(configuration)
+				} else {
+					continuation.resumeWithException(ex ?: Exception("Unable to obtain Keycloak configuration"))
+				}
+			},
+			connectionBuilder
+		)
+	}
 }

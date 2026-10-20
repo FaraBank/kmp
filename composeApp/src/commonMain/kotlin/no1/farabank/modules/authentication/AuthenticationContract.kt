@@ -1,5 +1,6 @@
 package no1.farabank.modules.authentication
 
+import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.commons.SessionState
 
 interface AuthenticationContract {
@@ -8,7 +9,7 @@ interface AuthenticationContract {
 
     suspend fun login(callback: (() -> Unit)? = null)
 
-    suspend fun <T> runAuthenticated(action: suspend (authenticationTokens: AuthenticationTokens) -> T): T
+    suspend fun <T> runAuthenticated(action: suspend (client: ClientConfiguration) -> T): T
 
     fun logout()
 }

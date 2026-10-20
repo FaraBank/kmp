@@ -7,8 +7,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,11 +20,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.modules.authentication.AuthenticateScreen
 import no1.farabank.modules.authentication.LoadingScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.testing.FakeAuthentication
+import no1.farabank.testing.FakeBankEnterpriseContract
 import no1.farabank.testing.WithTestOwners
 import no1.farabank.vm.AppViewModel
 import org.koin.core.context.GlobalContext
@@ -76,7 +79,7 @@ class ScreensTest {
     @Test
     fun bankAccountFormEditsTheAccountName() = runComposeUiTest {
         startKoin {
-            modules(module { viewModel { BankAccountFormViewModel() } })
+            modules(module { viewModel { bankAccountFormViewModel() } })
         }
         setContent {
             WithTestOwners {
@@ -85,8 +88,36 @@ class ScreensTest {
         }
 
         onNodeWithText("Name").assertIsDisplayed()
-        onNode(hasSetTextAction()).performTextInput("Household")
-        onNode(hasSetTextAction()).assertTextContains("Household")
+        onNodeWithTag("account-name").performTextInput("Household")
+        onNodeWithTag("account-name").assertTextContains("Household")
+    }
+
+    @Test
+    fun bankEnterprisePickerSearchesAndSelectsABank() = runComposeUiTest {
+        startKoin {
+            modules(module { viewModel { bankAccountFormViewModel() } })
+        }
+        setContent {
+            WithTestOwners {
+                BankAccountFormScreen()
+            }
+        }
+
+        onNodeWithTag("bank-enterprise").performClick()
+        waitForIdle()
+        onNodeWithText("Mellat").assertIsDisplayed()
+        onNodeWithText("Melli").assertIsDisplayed()
+
+        onNodeWithTag("bank-search").performTextInput("BKMT")
+        onNodeWithText("Mellat").assertIsDisplayed()
+        onAllNodesWithText("Melli").assertCountEquals(0)
+
+        onNodeWithText("Mellat").performClick()
+        waitForIdle()
+
+        onAllNodesWithText("Choose a bank").assertCountEquals(0)
+        onNodeWithText("Mellat").assertIsDisplayed()
+        onAllNodesWithText("Melli").assertCountEquals(0)
     }
 
     @Test
@@ -101,5 +132,16 @@ class ScreensTest {
         }
 
         onNodeWithTag("direction").assertTextEquals("Ltr")
+    }
+
+    private fun bankAccountFormViewModel(): BankAccountFormViewModel {
+        return BankAccountFormViewModel(
+            FakeBankEnterpriseContract(
+                listOf(
+                    BankEnterprisePublicPortable(globalID = "2", name = "Melli", bic = "MELIIRTH"),
+                    BankEnterprisePublicPortable(globalID = "1", name = "Mellat", bic = "BKMTIRTH"),
+                ),
+            ),
+        )
     }
 }

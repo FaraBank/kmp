@@ -1,6 +1,8 @@
 package no1.farabank.di
 
+import no1.farabank.modules.bankenterprise.BankEnterpriseService
 import no1.farabank.data.BankAccountRepo
+import no1.farabank.modules.bankenterprise.BankEnterpriseContract
 import no1.farabank.data.InMemoryMuseumStorage
 import no1.farabank.data.KtorMuseumApi
 import no1.farabank.data.MuseumApi
@@ -40,9 +42,11 @@ val commonModule: Module = module {
 
 	single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
 	single { get<Database>().bankAccountQueries }
+	single { get<Database>().bankEnterpriseQueries }
 	single { BankAccountRepo(get()) }
+	single<BankEnterpriseContract> { BankEnterpriseService(get(), get()) }
 	viewModel { AppViewModel(get()) }
-	viewModel { BankAccountFormViewModel() }
+	viewModel { BankAccountFormViewModel(get()) }
 }
 
 expect fun targetModule(): Module
