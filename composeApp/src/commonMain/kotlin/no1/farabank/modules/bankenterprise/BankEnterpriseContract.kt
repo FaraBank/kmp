@@ -7,5 +7,5 @@ interface BankEnterpriseContract {
     suspend fun databaseItems(): List<BankEnterprisePublicPortable>
     suspend fun remoteItems(): List<BankEnterprisePublicPortable>
     fun itemsFlow(): Flow<List<BankEnterprisePublicPortable>>
-    fun localRemoteItemsFlow(): Flow<List<BankEnterprisePublicPortable>>
+    fun refreshingItemsFlow(): Flow<List<BankEnterprisePublicPortable>>
 }

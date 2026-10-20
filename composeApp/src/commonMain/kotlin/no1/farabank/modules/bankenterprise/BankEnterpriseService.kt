@@ -8,6 +8,7 @@ import io.ktor.client.request.header
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import no1.farabank.BuildConfig
+import no1.farabank.IoDispatcher
 import no1.farabank.api.client.BankEnterprisePublicClient
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.model.BankEnterprisePublicPortable
@@ -19,7 +20,6 @@ import kotlin.time.Clock
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 
 class BankEnterpriseService(
@@ -41,10 +41,10 @@ class BankEnterpriseService(
 	}
 
 	override fun itemsFlow(): Flow<List<BankEnterprisePublicPortable>> {
-		return bankEnterpriseQueries.list().asFlow().mapToList(Dispatchers.IO).map { e -> e.map { it.portable() } }
+		return bankEnterpriseQueries.list().asFlow().mapToList(IoDispatcher).map { e -> e.map { it.portable() } }
 	}
 
-	override fun localRemoteItemsFlow(): Flow<List<BankEnterprisePublicPortable>> = flow {
+	override fun refreshingItemsFlow(): Flow<List<BankEnterprisePublicPortable>> = flow {
 		val databaseItems = databaseItems()
 		emit(databaseItems)
 		val remoteItems = try {

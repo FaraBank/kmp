@@ -25,11 +25,12 @@ class AppViewModel(
         _sessionState.value = postValue
     }
 
-    fun login() {
-        viewModelScope.launch {
-            authenticationProvider.login(callback = { checkState() })
-        }
-    }
+	fun login() {
+		viewModelScope.launch {
+			authenticationProvider.login(callback = { checkState() })
+			checkState()
+		}
+	}
 
     fun logout() {
         authenticationProvider.logout()

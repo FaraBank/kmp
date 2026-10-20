@@ -2,6 +2,7 @@ package no1.farabank.modules.auth
 
 import cocoapods.AppAuth.OIDAuthState
 import cocoapods.AppAuth.OIDAuthorizationRequest
+import cocoapods.AppAuth.OIDAuthorizationResponse
 import cocoapods.AppAuth.OIDAuthorizationService
 import cocoapods.AppAuth.OIDResponseTypeCode
 import cocoapods.AppAuth.OIDScopeEmail
@@ -9,6 +10,18 @@ import cocoapods.AppAuth.OIDScopeOpenID
 import cocoapods.AppAuth.OIDScopeProfile
 import cocoapods.AppAuth.OIDServiceConfiguration
 import cocoapods.AppAuth.authStateByPresentingAuthorizationRequest
+import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.header
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.Json
 import no1.farabank.BuildConfig.API_CLIENT_ID
 import no1.farabank.BuildConfig.API_URL
 import no1.farabank.BuildConfig.AUTH_CALLBACK_URL
@@ -19,20 +32,12 @@ import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
-import no1.farabank.modules.authentication.AuthenticationTokens
-import io.ktor.client.engine.darwin.Darwin
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.request.header
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.serialization.json.Json
 import platform.Foundation.NSKeyedArchiver
 import platform.Foundation.NSKeyedUnarchiver
+import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIViewController
-import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -41,177 +46,261 @@ const val USER_DETAILS_KEY: String = "USER_DETAILS"
 
 @OptIn(ExperimentalForeignApi::class)
 class IosAuthenticationService(
-    private val viewController: UIViewController,
+	private val viewController: UIViewController,
 ) : AuthenticationContract {
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    override fun state(): SessionState {
-        val state = loadAuthState() ?: return SessionState.Unauthenticated
-        val user = getUser() ?: return SessionState.Unauthenticated
+	override fun state(): SessionState {
+		val state = loadAuthState() ?: return SessionState.Unauthenticated
+		val user = getUser() ?: return SessionState.Unauthenticated
 
-        return if (state.isAuthorized) {
-            SessionState.Authenticated(user, "")
-        } else {
-            SessionState.Unauthenticated
-        }
-    }
+		return if (state.isAuthorized) {
+			SessionState.Authenticated(user, "")
+		} else {
+			SessionState.Unauthenticated
+		}
+	}
 
-    override suspend fun login(callback: (() -> Unit)?) {
-        suspendCancellableCoroutine { continuation ->
+	override suspend fun login(callback: (() -> Unit)?) {
+		suspendCancellableCoroutine { continuation ->
 
-            val issuer = NSURL.URLWithString(AUTH_REALM_URL) ?: run {
-                continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
-                return@suspendCancellableCoroutine
-            }
+			val issuer = NSURL.URLWithString(AUTH_REALM_URL) ?: run {
+				continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
+				return@suspendCancellableCoroutine
+			}
 
-            val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL) ?: run {
-                continuation.resumeWithException(IllegalArgumentException("Invalid redirect URI"))
-                return@suspendCancellableCoroutine
-            }
+			val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL) ?: run {
+				continuation.resumeWithException(IllegalArgumentException("Invalid redirect URI"))
+				return@suspendCancellableCoroutine
+			}
 
-            OIDAuthorizationService.discoverServiceConfigurationForIssuer(
-                issuer
-            ) { configuration, error ->
+			OIDAuthorizationService.discoverServiceConfigurationForIssuer(
+				issuer
+			) { configuration, error ->
 
-                if (configuration == null) {
-                    continuation.resumeWithException(
-                        Exception("Keycloak discovery failed: $error"))
-                    return@discoverServiceConfigurationForIssuer
-                }
+				if (configuration == null) {
+					continuation.resumeWithException(Exception("Keycloak discovery failed: $error"))
+					return@discoverServiceConfigurationForIssuer
+				}
 
-                startAuthorization(
-                    configuration = configuration,
-                    redirectUri = redirectUri,
-                    continuation = continuation,
-                    callback
-                )
-            }
-        }
-    }
+				startAuthorization(
+					configuration = configuration,
+					redirectUri = redirectUri,
+					continuation = continuation,
+					callback
+				)
+			}
+		}
+	}
 
-    private fun startAuthorization(
-        configuration: OIDServiceConfiguration,
-        redirectUri: NSURL,
-        continuation: Continuation<Unit>,
-        callback: (() -> Unit)?
-    ) {
-        val request = OIDAuthorizationRequest(
-            configuration = configuration,
-            clientId = AUTH_CLIENT_ID,
-            clientSecret = null,
-            scopes = listOf(
-                OIDScopeOpenID,
-                OIDScopeProfile,
-                OIDScopeEmail,
-            ),
-            redirectURL = redirectUri,
-            responseType = OIDResponseTypeCode ?: throw Exception("OIDResponseTypeCode is empty."),
-            additionalParameters = null,
-        )
+	private fun startAuthorization(
+		configuration: OIDServiceConfiguration,
+		redirectUri: NSURL,
+		continuation: CancellableContinuation<Unit>,
+		callback: (() -> Unit)?
+	) {
+		val request = OIDAuthorizationRequest(
+			configuration = configuration,
+			clientId = AUTH_CLIENT_ID,
+			clientSecret = null,
+			scopes = listOf(
+				OIDScopeOpenID,
+				OIDScopeProfile,
+				OIDScopeEmail,
+			),
+			redirectURL = redirectUri,
+			responseType = OIDResponseTypeCode ?: throw Exception("OIDResponseTypeCode is empty."),
+			additionalParameters = null,
+		)
 
-        OIDAuthState.authStateByPresentingAuthorizationRequest(
-            request,
-            presentingViewController = viewController,
-        ) { state, error ->
+		OIDAuthState.authStateByPresentingAuthorizationRequest(
+			request,
+			presentingViewController = viewController,
+		) { state, error ->
+			if (!continuation.isActive) {
+				return@authStateByPresentingAuthorizationRequest
+			}
+			if (state == null) {
+				continuation.resumeWithException(Exception("Keycloak authorization failed: $error"))
+				return@authStateByPresentingAuthorizationRequest
+			}
 
-            if (state == null) {
-                continuation.resumeWithException(Exception("Keycloak authorization failed: $error"))
-                return@authStateByPresentingAuthorizationRequest
-            }
+			finishLogin(state, callback, continuation)
+		}
+	}
 
-            saveAuthState(state, callback)
-        }
-    }
+	override suspend fun <T> runAuthenticated(action: suspend (clientConfiguration: ClientConfiguration) -> T): T {
+		val state = authStateWithConfiguration()
+		val accessToken = awaitFreshAccessToken(state)
+		return action(authorizedClient(accessToken))
+	}
 
-    override suspend fun <T> runAuthenticated(action: suspend (authenticationTokens: AuthenticationTokens) -> T): T {
-        val state = loadAuthState() ?: throw IllegalStateException("Authentication required")
+	override fun logout() {
+		NSUserDefaults.standardUserDefaults.removeObjectForKey(AUTH_STATE_KEY)
+		NSUserDefaults.standardUserDefaults.removeObjectForKey(USER_DETAILS_KEY)
+	}
 
-        return suspendCancellableCoroutine { continuation ->
+	private fun persistAuthState(state: OIDAuthState) {
+		val data = NSKeyedArchiver.archivedDataWithRootObject(rootObject = state)
+		NSUserDefaults.standardUserDefaults.setObject(value = data, forKey = AUTH_STATE_KEY)
+	}
 
-            state.performActionWithFreshTokens { accessToken, idToken, error ->
+	/**
+	 * Sessions saved before the authorization response was persisted can still refresh,
+	 * once the issuer configuration is attached without dropping the existing tokens.
+	 */
+	private suspend fun authStateWithConfiguration(): OIDAuthState {
+		val current = loadAuthState() ?: throw IllegalStateException("Authentication required")
+		if (!current.isAuthorized) {
+			throw IllegalStateException("Authentication required")
+		}
+		if (current.lastAuthorizationResponse != null) {
+			return current
+		}
 
-                if (error != null) {
-                    continuation.resumeWithException(
-                        Exception("Token refresh failed?")
-                    )
-                    return@performActionWithFreshTokens
-                }
+		val configuration = discoverConfiguration()
+		val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL)
+			?: throw IllegalArgumentException("Invalid redirect URI")
+		val request = OIDAuthorizationRequest(
+			configuration = configuration,
+			clientId = AUTH_CLIENT_ID,
+			clientSecret = null,
+			scopes = listOf(
+				OIDScopeOpenID,
+				OIDScopeProfile,
+				OIDScopeEmail,
+			),
+			redirectURL = redirectUri,
+			responseType = OIDResponseTypeCode ?: throw Exception("OIDResponseTypeCode is empty."),
+			additionalParameters = null,
+		)
+		val authorizationResponse = OIDAuthorizationResponse(
+			request = request,
+			parameters = emptyMap<Any?, Any>(),
+		)
+		val refreshToken = current.refreshToken
+		val restored = OIDAuthState(
+			authorizationResponse = authorizationResponse,
+			tokenResponse = current.lastTokenResponse,
+		)
+		// Attaching an authorization response clears a refresh token that is stored only on the state.
+		if (refreshToken != null && restored.refreshToken == null) {
+			restored.performSelector(
+				aSelector = NSSelectorFromString("setValue:forKey:"),
+				withObject = refreshToken,
+				_withObject = "refreshToken",
+			)
+		}
+		persistAuthState(restored)
+		return restored
+	}
 
-                if (accessToken == null) {
-                    continuation.resumeWithException(
-                        IllegalStateException("Access token is null")
-                    )
-                    return@performActionWithFreshTokens
-                }
+	private suspend fun discoverConfiguration(): OIDServiceConfiguration =
+		suspendCancellableCoroutine { continuation ->
+			val issuer = NSURL.URLWithString(AUTH_REALM_URL) ?: run {
+				continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
+				return@suspendCancellableCoroutine
+			}
+			OIDAuthorizationService.discoverServiceConfigurationForIssuer(issuer) { configuration, error ->
+				if (!continuation.isActive) {
+					return@discoverServiceConfigurationForIssuer
+				}
+				if (configuration != null) {
+					continuation.resume(configuration)
+				} else {
+					continuation.resumeWithException(
+						Exception("Keycloak discovery failed: $error")
+					)
+				}
+			}
+		}
 
-                val tokens = AuthenticationTokens(
-                    accessToken = accessToken,
-                    refreshToken = "",
-                    idToken = idToken!!,
-                    0
-                )
+	private fun finishLogin(
+		state: OIDAuthState,
+		callback: (() -> Unit)?,
+		continuation: CancellableContinuation<Unit>,
+	) {
+		persistAuthState(state)
+		scope.launch {
+			try {
+				val accessToken = awaitFreshAccessToken(state)
+				when (val user = CurrentPublicClient(authorizedClient(accessToken)).getV1PublicCurrentProfile(API_CLIENT_ID)) {
+					is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> {
+						persistUser(user.body)
+						callback?.invoke()
+						if (continuation.isActive) {
+							continuation.resume(Unit)
+						}
+					}
+					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> {
+						if (continuation.isActive) {
+							continuation.resumeWithException(
+								IllegalStateException("Unable to get user details. ${user.statusCode}")
+							)
+						}
+					}
+				}
+			} catch (cancelled: CancellationException) {
+				throw cancelled
+			} catch (error: Exception) {
+				if (continuation.isActive) {
+					continuation.resumeWithException(error)
+				}
+			}
+		}
+	}
 
-                try {
-                    val result = runBlocking {
-                        action(tokens)
-                    }
-                    continuation.resume(result)
-                } catch (e: Throwable) {
-                    continuation.resumeWithException(e)
-                }
-            }
-        }
-    }
+	private suspend fun awaitFreshAccessToken(state: OIDAuthState): String =
+		suspendCancellableCoroutine { continuation ->
+			try {
+				state.performActionWithFreshTokens { accessToken, _, error ->
+					if (!continuation.isActive) {
+						return@performActionWithFreshTokens
+					}
+					if (error != null) {
+						continuation.resumeWithException(
+							IllegalStateException(error.localizedDescription ?: "Token refresh failed")
+						)
+						return@performActionWithFreshTokens
+					}
+					if (accessToken == null) {
+						continuation.resumeWithException(IllegalStateException("Access token is null"))
+						return@performActionWithFreshTokens
+					}
+					persistAuthState(state)
+					continuation.resume(accessToken)
+				}
+			} catch (ex: Exception) {
+				if (continuation.isActive) {
+					continuation.resumeWithException(ex)
+				}
+			}
+		}
 
-    override fun logout() {
-        NSUserDefaults.standardUserDefaults.removeObjectForKey(AUTH_STATE_KEY)
-        NSUserDefaults.standardUserDefaults.removeObjectForKey(USER_DETAILS_KEY)
-    }
+	private fun authorizedClient(accessToken: String): ClientConfiguration = ClientConfiguration(
+		baseUrl = API_URL,
+		// CIO cannot open TLS sessions on Kotlin/Native.
+		engine = Darwin,
+		httpClientAuthorization = {
+			defaultRequest {
+				header("Authorization", "Bearer $accessToken")
+			}
+		}
+	)
 
-    private fun saveAuthState(
-        state: OIDAuthState,
-        callback: (() -> Unit)?,
-    ) {
-        val data = NSKeyedArchiver.archivedDataWithRootObject(rootObject = state)
-        NSUserDefaults.standardUserDefaults.setObject(value = data, forKey = AUTH_STATE_KEY)
-
-        state.performActionWithFreshTokens { accessToken, idToken, error ->
-            val config = ClientConfiguration(
-                baseUrl = API_URL,
-                // CIO cannot open TLS sessions on Kotlin/Native.
-                engine = Darwin,
-                httpClientAuthorization = {
-                    defaultRequest {
-                        header("Authorization", "Bearer $accessToken")
-                    }
-                }
-            )
-
-            val api = CurrentPublicClient(config)
-            runBlocking {
-                when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
-                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, callback)
-                    is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
-                }
-            }
-        }
-    }
-
-    private fun loadAuthState(): OIDAuthState? {
-        val data = NSUserDefaults.standardUserDefaults.objectForKey(AUTH_STATE_KEY) ?: return null
-        return NSKeyedUnarchiver.unarchiveObjectWithData(data as platform.Foundation.NSData) as? OIDAuthState
-    }
+	private fun loadAuthState(): OIDAuthState? {
+		val data = NSUserDefaults.standardUserDefaults.objectForKey(AUTH_STATE_KEY) ?: return null
+		return NSKeyedUnarchiver.unarchiveObjectWithData(data as platform.Foundation.NSData) as? OIDAuthState
+	}
 
 
-    private fun persistUser(user: LoggedInUser, callback: (() -> Unit)?) {
-        val json = Json.encodeToString(user)
-        NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
+	private fun persistUser(user: LoggedInUser) {
+		val json = Json.encodeToString(user)
+		NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
+	}
 
-        println("callback is $callback")
-        callback?.invoke()
-    }
-
-    private fun getUser(): LoggedInUser? {
-        val json = NSUserDefaults.standardUserDefaults.stringForKey(USER_DETAILS_KEY) ?: return null
-        return Json.decodeFromString<LoggedInUser>(json) as? LoggedInUser
-    }
+	private fun getUser(): LoggedInUser? {
+		val json = NSUserDefaults.standardUserDefaults.stringForKey(USER_DETAILS_KEY) ?: return null
+		return Json.decodeFromString<LoggedInUser>(json) as? LoggedInUser
+	}
 }
