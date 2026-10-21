@@ -63,7 +63,7 @@ class AppTest {
         }
         waitForIdle()
 
-        onNodeWithText("Name").assertIsDisplayed()
+        onNodeWithText("Bank").assertIsDisplayed()
     }
 
     @Test
@@ -79,7 +79,7 @@ class AppTest {
         onNodeWithText("Login or Register").performClick()
         waitForIdle()
 
-        onNodeWithText("Name").assertIsDisplayed()
+        onNodeWithText("Bank").assertIsDisplayed()
     }
 
     private fun startApp(auth: FakeAuthentication) {

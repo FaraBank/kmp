@@ -1,6 +1,8 @@
 package no1.farabank.modules.auth
 
 import cocoapods.AppAuth.OIDAuthState
+import cocoapods.AppAuth.OIDErrorCodeOAuthTokenInvalidGrant
+import cocoapods.AppAuth.OIDOAuthTokenErrorDomain
 import cocoapods.AppAuth.OIDAuthorizationRequest
 import cocoapods.AppAuth.OIDAuthorizationResponse
 import cocoapods.AppAuth.OIDAuthorizationService
@@ -19,6 +21,9 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
@@ -49,6 +54,14 @@ class IosAuthenticationService(
 	private val viewController: UIViewController,
 ) : AuthenticationContract {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+	private val sessionState = MutableStateFlow<SessionState>(SessionState.Unauthenticated)
+
+	init {
+		publishSession()
+	}
+
+	override fun sessionFlow(): Flow<SessionState> = sessionState.asStateFlow()
 
 	override fun state(): SessionState {
 		val state = loadAuthState() ?: return SessionState.Unauthenticated
@@ -130,14 +143,25 @@ class IosAuthenticationService(
 	}
 
 	override suspend fun <T> runAuthenticated(action: suspend (clientConfiguration: ClientConfiguration) -> T): T {
-		val state = authStateWithConfiguration()
-		val accessToken = awaitFreshAccessToken(state)
-		return action(authorizedClient(accessToken))
+		try {
+			val state = authStateWithConfiguration()
+			val accessToken = awaitFreshAccessToken(state)
+			return action(authorizedClient(accessToken))
+		} catch (rejected: RefreshRejectedException) {
+			println("Refresh token rejected (code ${rejected.code}). Returning to login.")
+			logout()
+			throw CancellationException("Session is not active")
+		}
 	}
 
 	override fun logout() {
 		NSUserDefaults.standardUserDefaults.removeObjectForKey(AUTH_STATE_KEY)
 		NSUserDefaults.standardUserDefaults.removeObjectForKey(USER_DETAILS_KEY)
+		publishSession()
+	}
+
+	private fun publishSession() {
+		sessionState.value = state()
 	}
 
 	private fun persistAuthState(state: OIDAuthState) {
@@ -254,21 +278,32 @@ class IosAuthenticationService(
 		suspendCancellableCoroutine { continuation ->
 			try {
 				state.performActionWithFreshTokens { accessToken, _, error ->
-					if (!continuation.isActive) {
-						return@performActionWithFreshTokens
-					}
 					if (error != null) {
-						continuation.resumeWithException(
-							IllegalStateException(error.localizedDescription ?: "Token refresh failed")
-						)
+						val description = error.localizedDescription ?: "Token refresh failed"
+						if (continuation.isActive) {
+							val failure = if (error.invalidGrant()) {
+								RefreshRejectedException(error.code)
+							} else {
+								println("Token refresh failed: $description")
+								IllegalStateException(description)
+							}
+							continuation.resumeWithException(failure)
+						}
 						return@performActionWithFreshTokens
 					}
 					if (accessToken == null) {
-						continuation.resumeWithException(IllegalStateException("Access token is null"))
+						println("Token refresh failed: Access token is null")
+						if (continuation.isActive) {
+							continuation.resumeWithException(IllegalStateException("Access token is null"))
+						}
 						return@performActionWithFreshTokens
 					}
+					// Persist before checking cancellation. Keycloak rotates refresh tokens, and dropping
+					// the replacement makes the next refresh reuse the old one ("Session not active").
 					persistAuthState(state)
-					continuation.resume(accessToken)
+					if (continuation.isActive) {
+						continuation.resume(accessToken)
+					}
 				}
 			} catch (ex: Exception) {
 				if (continuation.isActive) {
@@ -297,6 +332,11 @@ class IosAuthenticationService(
 	private fun persistUser(user: LoggedInUser) {
 		val json = Json.encodeToString(user)
 		NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
+		publishSession()
+	}
+
+	private fun platform.Foundation.NSError.invalidGrant(): Boolean {
+		return domain == OIDOAuthTokenErrorDomain && code == OIDErrorCodeOAuthTokenInvalidGrant
 	}
 
 	private fun getUser(): LoggedInUser? {
@@ -304,3 +344,5 @@ class IosAuthenticationService(
 		return Json.decodeFromString<LoggedInUser>(json) as? LoggedInUser
 	}
 }
+
+private class RefreshRejectedException(val code: Long) : Exception("Refresh rejected")

@@ -19,8 +19,16 @@ import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import net.openid.appauth.AppAuthConfiguration
@@ -61,6 +69,16 @@ class AndroidAuthenticationService(
 			.setConnectionBuilder(connectionBuilder)
 			.build()
 	)
+
+	private val tokenMutex = Mutex()
+
+	private val sessionState = MutableStateFlow<SessionState>(SessionState.Unauthenticated)
+
+	init {
+		publishSession()
+	}
+
+	override fun sessionFlow(): Flow<SessionState> = sessionState.asStateFlow()
 
 	override suspend fun login(callback: (() -> Unit)?) {
 		// 1. Get Keycloak OIDC configuration
@@ -141,42 +159,24 @@ class AndroidAuthenticationService(
 	private fun persistUser(user: LoggedInUser, onEnd: (() -> Unit)?) {
 		Log.i(AUTH_TAG, "persistUser")
 		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-		sharedPreferences.edit {
+		sharedPreferences.edit(commit = true) {
 			putString(USER_DETAILS_KEY, Json.encodeToString(user))
 		}
+		publishSession()
 		onEnd?.invoke()
 	}
 
 	override suspend fun <T> runAuthenticated(action: suspend (clientConfiguration: ClientConfiguration) -> T): T {
-		val authState = authStateWithConfiguration()
-		val accessToken = suspendCancellableCoroutine { continuation ->
-			try {
-				authState.performActionWithFreshTokens(authService, object : AuthStateAction {
-					override fun execute(
-						accessToken: String?,
-						idToken: String?,
-						ex: AuthorizationException?
-					) {
-						if (!continuation.isActive) {
-							return
-						}
-						if (ex != null) {
-							continuation.resumeWithException(ex)
-							return
-						}
-						if (accessToken == null) {
-							continuation.resumeWithException(IllegalStateException("Access token is null"))
-							return
-						}
-						saveAuthState(authState)
-						continuation.resume(accessToken)
-					}
-				})
-			} catch (ex: Exception) {
-				if (continuation.isActive) {
-					continuation.resumeWithException(ex)
-				}
+		// Refresh is not cancelled with the caller. Keycloak rotates refresh tokens, and abandoning
+		// an in-flight refresh (or starting a second one) reuses the old token and ends the session.
+		val accessToken = try {
+			withContext(NonCancellable) {
+				tokenMutex.withLock { freshAccessToken() }
 			}
+		} catch (rejected: RefreshRejectedException) {
+			Log.e(AUTH_TAG, "Refresh token rejected (code ${rejected.code}). Returning to login.", rejected.cause)
+			logout()
+			throw CancellationException("Session is not active")
 		}
 
 		val clientConfiguration = ClientConfiguration(baseUrl = API_URL, httpClientAuthorization = {
@@ -187,21 +187,71 @@ class AndroidAuthenticationService(
 		return action(clientConfiguration)
 	}
 
+	private suspend fun freshAccessToken(): String {
+		val authState = authStateWithConfiguration()
+		return suspendCancellableCoroutine { continuation ->
+			try {
+				authState.performActionWithFreshTokens(authService, object : AuthStateAction {
+					override fun execute(
+						accessToken: String?,
+						idToken: String?,
+						ex: AuthorizationException?
+					) {
+						if (ex != null) {
+							if (continuation.isActive) {
+								val failure = if (ex.invalidGrant()) {
+									RefreshRejectedException(ex.code, ex)
+								} else {
+									Log.e(AUTH_TAG, "Token refresh failed", ex)
+									ex
+								}
+								continuation.resumeWithException(failure)
+							}
+							return
+						}
+						if (accessToken == null) {
+							val failure = IllegalStateException("Access token is null")
+							Log.e(AUTH_TAG, "Token refresh failed", failure)
+							if (continuation.isActive) {
+								continuation.resumeWithException(failure)
+							}
+							return
+						}
+						saveAuthState(authState)
+						if (continuation.isActive) {
+							continuation.resume(accessToken)
+						}
+					}
+				})
+			} catch (ex: Exception) {
+				Log.e(AUTH_TAG, "Token refresh failed", ex)
+				if (continuation.isActive) {
+					continuation.resumeWithException(ex)
+				}
+			}
+		}
+	}
+
 	override fun logout() {
 		clearAuthState()
 		clearUserDetails()
+		publishSession()
+	}
+
+	private fun publishSession() {
+		sessionState.value = state()
 	}
 
 	private fun clearUserDetails() {
 		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-		sharedPreferences.edit {
+		sharedPreferences.edit(commit = true) {
 			remove(USER_DETAILS_KEY)
 		}
 	}
 
 	private fun clearAuthState() {
 		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-		sharedPreferences.edit {
+		sharedPreferences.edit(commit = true) {
 			remove(AUTH_STATE_KEY)
 		}
 	}
@@ -212,9 +262,14 @@ class AndroidAuthenticationService(
 	}
 
 	private fun saveAuthState(authState: AuthState) {
+		val serialized = authState.jsonSerializeString()
 		val sharedPreferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-		sharedPreferences.edit {
-			putString(AUTH_STATE_KEY, authState.jsonSerializeString())
+		if (sharedPreferences.getString(AUTH_STATE_KEY, null) == serialized) {
+			return
+		}
+		// A rotated refresh token is useless unless it reaches disk before the process dies.
+		sharedPreferences.edit(commit = true) {
+			putString(AUTH_STATE_KEY, serialized)
 		}
 	}
 
@@ -269,3 +324,13 @@ class AndroidAuthenticationService(
 		)
 	}
 }
+
+private fun AuthorizationException.invalidGrant(): Boolean {
+	return type == AuthorizationException.TYPE_OAUTH_TOKEN_ERROR &&
+		code == AuthorizationException.TokenRequestErrors.INVALID_GRANT.code
+}
+
+private class RefreshRejectedException(
+	val code: Int,
+	cause: Throwable,
+) : Exception(cause)

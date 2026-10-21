@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package no1.farabank.modules.auth
 
 import no1.farabank.BuildConfig
@@ -95,11 +97,10 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 	}
 
 	override suspend fun <T> runAuthenticated(
-		action: suspend (authenticationTokens: AuthenticationTokens) -> T
+		action: suspend (client: ClientConfiguration) -> T
 	): T {
-		val authenticationTokens = loadTokens() ?: throw IllegalStateException("loadTokens() returned null")
-
-		return action(authenticationTokens)
+		val tokens = loadTokens() ?: error("Authentication required")
+		return action(authorizedClient(tokens.accessToken))
 	}
 
 	override fun logout() {
@@ -157,6 +158,16 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		window.localStorage.setItem(USER_KEY, "")
 	}
 
+	private fun authorizedClient(accessToken: String): ClientConfiguration = ClientConfiguration(
+		baseUrl = API_URL,
+		engine = Js,
+		httpClientAuthorization = {
+			defaultRequest {
+				header("Authorization", "Bearer $accessToken")
+			}
+		}
+	)
+
 	@OptIn(ExperimentalWasmJsInterop::class)
 	private suspend fun generateCodeChallenge(codeVerifier: String): String {
 		val data = TextEncoder().encode(codeVerifier)
@@ -176,6 +187,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 			.replace("=", "")
 	}
 
+	@OptIn(ExperimentalWasmJsInterop::class)
 	override suspend fun callback() {
 		println("[callback] Started.")
 		val currentPath = window.location.pathname
@@ -252,19 +264,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 			)
 
 			try {
-				runAuthenticated { tokens ->
-					val config = ClientConfiguration(
-						baseUrl = API_URL,
-						engine = Js,
-						httpClientAuthorization = {
-							defaultRequest {
-								header(
-									"Authorization",
-									"Bearer ${tokens.accessToken}"
-								)
-							}
-						}
-					)
+				runAuthenticated { config ->
 					when (val user = CurrentPublicClient(config).getV1PublicCurrentProfile(BuildConfig.API_CLIENT_ID)) {
 						is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> {
 							saveUser(user.body)

@@ -17,6 +17,9 @@ class AppViewModel(
     val sessionState: StateFlow<SessionState?> = _sessionState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            authenticationProvider.sessionFlow().collect { _sessionState.value = it }
+        }
         checkState()
     }
 

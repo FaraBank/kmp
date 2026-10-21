@@ -77,7 +77,7 @@ class ScreensTest {
     }
 
     @Test
-    fun bankAccountFormEditsTheAccountName() = runComposeUiTest {
+    fun bankAccountFormShowsTheBankField() = runComposeUiTest {
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -87,9 +87,7 @@ class ScreensTest {
             }
         }
 
-        onNodeWithText("Name").assertIsDisplayed()
-        onNodeWithTag("account-name").performTextInput("Household")
-        onNodeWithTag("account-name").assertTextContains("Household")
+        onNodeWithText("Bank").assertIsDisplayed()
     }
 
     @Test

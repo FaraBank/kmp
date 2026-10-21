@@ -1,11 +1,19 @@
 package no1.farabank.modules.authentication
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.commons.SessionState
 
 interface AuthenticationContract {
 
     fun state(): SessionState
+
+    /**
+     * Emits the current session and later changes, including a server session that can no longer be refreshed.
+     * Platforms that only read [state] on demand emit the current value once.
+     */
+    fun sessionFlow(): Flow<SessionState> = flowOf(state())
 
     suspend fun login(callback: (() -> Unit)? = null)
 

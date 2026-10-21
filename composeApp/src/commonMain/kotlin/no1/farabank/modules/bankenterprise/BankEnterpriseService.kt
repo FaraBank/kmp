@@ -52,8 +52,8 @@ class BankEnterpriseService(
 		} catch (cancelled: CancellationException) {
 			throw cancelled
 		} catch (error: Exception) {
-			println("Bank enterprises refresh failed: ${error.message}")
-			return@flow
+			error.printStackTrace()
+			throw error
 		}
 		emit(remoteItems)
 		sync(remoteItems)

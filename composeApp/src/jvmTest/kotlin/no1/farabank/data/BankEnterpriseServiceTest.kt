@@ -10,11 +10,14 @@ import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import no1.farabank.BuildConfig
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.commons.SessionState
+import no1.farabank.database.Database
+import no1.farabank.di.createDatabase
 import no1.farabank.modules.authentication.AuthenticationContract
-import no1.farabank.modules.authentication.AuthenticationTokens
 import no1.farabank.modules.bankenterprise.BankEnterpriseService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +28,7 @@ class BankEnterpriseServiceTest {
     fun listDecodesASuccessfulResponse() = kotlinx.coroutines.test.runTest {
         val engine = MockEngine { request ->
             assertEquals("https://api.test/v1/Public/BankEnterprises", request.url.toString())
-            assertEquals("TEST#1", request.headers["X-FB-CLIENT"])
+            assertEquals(BuildConfig.API_CLIENT_ID, request.headers["X-FB-CLIENT"])
             assertEquals("Bearer access-token", request.headers[HttpHeaders.Authorization])
             respond(
                 content = """
@@ -40,7 +43,7 @@ class BankEnterpriseServiceTest {
         }
         val repository = repository(engine)
 
-        val banks = repository.list()
+        val banks = repository.remoteItems()
 
         assertEquals(
             listOf(
@@ -64,27 +67,18 @@ class BankEnterpriseServiceTest {
         val repository = repository(engine)
 
         assertFailsWith<IllegalStateException> {
-            repository.list()
+            repository.remoteItems()
         }
         engine.close()
     }
 
     private fun repository(engine: MockEngine): BankEnterpriseService {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        Database.Schema.create(driver).value
         return BankEnterpriseService(
-			authentication = ImmediateAuthentication(),
-			clientId = "TEST#1",
-			configurations = { accessToken ->
-				ClientConfiguration(
-					baseUrl = "https://api.test/",
-					engine = FixedHttpEngine(engine),
-					httpClientAuthorization = {
-						defaultRequest {
-							header(HttpHeaders.Authorization, "Bearer $accessToken")
-						}
-					},
-				)
-			},
-		)
+            authentication = ImmediateAuthentication(engine),
+            bankEnterpriseQueries = createDatabase(driver).bankEnterpriseQueries,
+        )
     }
 }
 
@@ -94,14 +88,26 @@ private class FixedHttpEngine(
     override fun create(block: HttpClientEngineConfig.() -> Unit): HttpClientEngine = engine
 }
 
-private class ImmediateAuthentication : AuthenticationContract {
+private class ImmediateAuthentication(
+    private val engine: MockEngine,
+) : AuthenticationContract {
     override fun state(): SessionState = SessionState.Unauthenticated
 
     override suspend fun login(callback: (() -> Unit)?) = Unit
 
     override suspend fun <T> runAuthenticated(
-        action: suspend (authenticationTokens: AuthenticationTokens) -> T,
-    ): T = action(AuthenticationTokens("access-token", "", "id-token", 0))
+        action: suspend (client: ClientConfiguration) -> T,
+    ): T = action(
+        ClientConfiguration(
+            baseUrl = "https://api.test/",
+            engine = FixedHttpEngine(engine),
+            httpClientAuthorization = {
+                defaultRequest {
+                    header(HttpHeaders.Authorization, "Bearer access-token")
+                }
+            },
+        )
+    )
 
     override fun logout() = Unit
 }

@@ -14,7 +14,7 @@ class BankAccountFormViewModel(
 	val selectedBankEnterprise = mutableStateOf<BankEnterprisePublicPortable?>(null)
 	val bankEnterprises = bankEnterpriseContract.refreshingItemsFlow().stateIn(
 		scope = viewModelScope,
-		started = SharingStarted.WhileSubscribed(5_000),
+		started = SharingStarted.WhileSubscribed(500_000),
 		initialValue = emptyList(),
 	)
 

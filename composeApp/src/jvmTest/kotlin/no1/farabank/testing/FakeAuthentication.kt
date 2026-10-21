@@ -2,8 +2,8 @@ package no1.farabank.testing
 
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
+import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.modules.authentication.AuthenticationContract
-import no1.farabank.modules.authentication.AuthenticationTokens
 
 class FakeAuthentication(
     initialState: SessionState = SessionState.Unauthenticated,
@@ -22,7 +22,7 @@ class FakeAuthentication(
     }
 
     override suspend fun <T> runAuthenticated(
-        action: suspend (authenticationTokens: AuthenticationTokens) -> T,
+        action: suspend (client: ClientConfiguration) -> T,
     ): T = error("runAuthenticated is not used in this test")
 
     override fun logout() {
