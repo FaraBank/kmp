@@ -2,6 +2,9 @@ package no1.farabank.controls
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -28,6 +31,7 @@ fun BalanceEntry(
 	modifier: Modifier = Modifier,
 	label: @Composable (() -> Unit)? = null,
 	error: String = "",
+	symbol: String? = null,
 ) {
 	var field by remember {
 		mutableStateOf(TextFieldValue(value, selection = TextRange(value.length)))
@@ -49,6 +53,13 @@ fun BalanceEntry(
 			modifier = modifier
 				.fillMaxWidth()
 				.testTag("balance"),
+			leadingIcon = {
+				if (symbol.isNullOrBlank()) {
+					Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null)
+				} else {
+					LeadingGlyph(symbol, "balance-symbol")
+				}
+			},
 			label = label,
 			placeholder = { Text("0.00") },
 			supportingText = if (error.isEmpty()) null else {

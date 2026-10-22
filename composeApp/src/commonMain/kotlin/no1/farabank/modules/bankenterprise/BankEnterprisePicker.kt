@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -66,7 +70,13 @@ fun BankEnterprisePicker(
 
 	Box(modifier = modifier.fillMaxWidth()) {
 		TextField(
-			leadingIcon = { BankIcon(selected) },
+			leadingIcon = {
+				if (selected?.logo.isNullOrBlank()) {
+					Icon(Icons.Filled.AccountBalance, contentDescription = null)
+				} else {
+					BankIcon(selected, Modifier.size(24.dp))
+				}
+			},
 			value = selected?.displayName(unnamed).orEmpty(),
 			onValueChange = {},
 			readOnly = true,
@@ -181,14 +191,17 @@ private fun BankEnterprisePublicPortable.displayName(unnamed: String): String {
 }
 
 @Composable
-fun BankIcon(bank: BankEnterprisePublicPortable?) {
-	if (bank?.logo?.isNotBlank() ?: false) {
+fun BankIcon(
+	bank: BankEnterprisePublicPortable?,
+	modifier: Modifier = Modifier.width(48.dp).height(48.dp),
+) {
+	if (bank?.logo?.isNotBlank() == true) {
 		val logo = API_URL + bank.logo + "?X-FB-CLIENT=" + API_CLIENT_ID.encodeURLParameter()
 		AsyncImage(
 			model = logo,
 			contentDescription = "Remote image",
-			modifier = Modifier.width(48.dp).height(48.dp),
-			contentScale = ContentScale.Inside
+			modifier = modifier,
+			contentScale = ContentScale.Fit,
 		)
 	}
 }

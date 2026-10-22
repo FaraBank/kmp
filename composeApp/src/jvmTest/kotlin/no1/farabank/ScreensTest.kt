@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import no1.farabank.api.model.BankEnterprisePublicPortable
+import no1.farabank.controls.countryFlag
 import no1.farabank.api.model.CurrencyPublicPortable
 import no1.farabank.controls.IbanEntry
 import no1.farabank.controls.IbanMask
@@ -99,8 +100,7 @@ class ScreensTest {
         }
 
         onNodeWithText("Bank").assertIsDisplayed()
-        onNodeWithText("Currency").assertIsDisplayed()
-        onNodeWithText("Balance *").assertIsDisplayed()
+        onNodeWithText("Currency *").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
         onNodeWithText("Optional details").assertIsDisplayed()
         onAllNodesWithText("Name").assertCountEquals(0)
@@ -122,6 +122,7 @@ class ScreensTest {
         onNodeWithText("Name").assertIsDisplayed()
         onNodeWithText("Customer ID").assertIsDisplayed()
         onNodeWithText("Comment").assertIsDisplayed()
+        onNodeWithText("Balance").assertIsDisplayed()
 
         onNodeWithTag("account-name").performTextInput("Salary")
         onNodeWithTag("customer-id").performTextInput("C-1")
@@ -143,9 +144,11 @@ class ScreensTest {
             }
         }
 
+        onNodeWithTag("optional-details").performClick()
+        waitForIdle()
         onNodeWithTag("balance").performTextInput("۱۲۳۴٫۵")
 
-        onNodeWithTag("balance").assertTextEquals("Balance *", "1,234.5")
+        onNodeWithTag("balance").assertTextEquals("Balance", "1,234.5")
     }
 
     @Test
@@ -180,6 +183,11 @@ class ScreensTest {
         onAllNodesWithText("Please select a currency").assertCountEquals(0)
         onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
         onAllNodesWithText(euro.visibleLabel()).assertCountEquals(0)
+        onNodeWithTag("currency-flag").assertTextEquals("GB")
+
+        onNodeWithTag("optional-details").performClick()
+        waitForIdle()
+        onNodeWithTag("balance-symbol").assertTextEquals("P")
     }
 
     @Test
@@ -196,6 +204,7 @@ class ScreensTest {
         onNodeWithTag("iban").performTextInput("ir8205")
 
         onNodeWithTag("iban").assertTextEquals("IBAN *", "IR8205-5678-9012-3456-7890-1234")
+        onNodeWithTag("iban-flag").assertTextEquals(countryFlag("IR")!!)
     }
 
     @Test

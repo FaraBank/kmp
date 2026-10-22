@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -50,6 +53,14 @@ fun CurrencyPicker(
 
 	Box(modifier = modifier.fillMaxWidth()) {
 		TextField(
+			leadingIcon = {
+				val flag = selected?.flag
+				if (flag.isNullOrBlank()) {
+					Icon(Icons.Filled.CurrencyExchange, contentDescription = null)
+				} else {
+					LeadingGlyph(flag, "currency-flag")
+				}
+			},
 			value = selectedName,
 			onValueChange = {},
 			readOnly = true,

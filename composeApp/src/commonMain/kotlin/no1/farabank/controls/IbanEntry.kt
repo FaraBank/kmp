@@ -3,6 +3,9 @@ package no1.farabank.controls
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -94,6 +97,14 @@ fun IbanEntry(
 						localError = ibanIssue(field.text)
 					}
 				},
+			leadingIcon = {
+				val flag = countryFlag(field.text)
+				if (flag == null) {
+					Icon(Icons.Filled.Tag, contentDescription = null)
+				} else {
+					LeadingGlyph(flag, "iban-flag")
+				}
+			},
 			label = label,
 			placeholder = { Text(IbanMask.PATTERN, maxLines = 1, softWrap = false) },
 			supportingText = if (message.isEmpty()) null else {

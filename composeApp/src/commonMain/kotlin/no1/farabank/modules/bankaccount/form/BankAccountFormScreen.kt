@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Shapes
@@ -102,6 +105,7 @@ fun BankAccountFormScreen() {
 					TextField(
 						value = vm.nameValue.value,
 						onValueChange = vm::setName,
+						leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
 						label = { Text(stringResource(Res.string.label_name)) },
 						singleLine = true,
 						modifier = Modifier.fillMaxWidth().testTag("account-name"),
@@ -109,6 +113,7 @@ fun BankAccountFormScreen() {
 					TextField(
 						value = vm.customerIdValue.value,
 						onValueChange = vm::setCustomerId,
+						leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) },
 						label = { Text(stringResource(Res.string.label_customer_id)) },
 						singleLine = true,
 						modifier = Modifier.fillMaxWidth().testTag("customer-id"),
@@ -116,6 +121,7 @@ fun BankAccountFormScreen() {
 					TextField(
 						value = vm.commentValue.value,
 						onValueChange = vm::setComment,
+						leadingIcon = { Icon(Icons.Filled.Comment, contentDescription = null) },
 						label = { Text(stringResource(Res.string.label_comment)) },
 						modifier = Modifier.fillMaxWidth().testTag("comment"),
 					)
@@ -124,6 +130,7 @@ fun BankAccountFormScreen() {
 						onValueChange = vm::setBalance,
 						label = { Text(stringResource(Res.string.label_balance)) },
 						error = vm.balanceError.value,
+						symbol = vm.currencyValue.value?.symbol,
 					)
 				}
 			}
