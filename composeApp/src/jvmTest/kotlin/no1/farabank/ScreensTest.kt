@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import no1.farabank.api.model.BankEnterprisePublicPortable
+import no1.farabank.api.model.CurrencyPublicPortable
 import no1.farabank.controls.IbanEntry
 import no1.farabank.controls.IbanMask
 import no1.farabank.modules.authentication.AuthenticateScreen
@@ -36,6 +37,7 @@ import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.FakeBankEnterpriseContract
+import no1.farabank.testing.FakeCurrencyContract
 import no1.farabank.testing.WithTestOwners
 import no1.farabank.vm.AppViewModel
 import org.koin.core.context.GlobalContext
@@ -97,7 +99,42 @@ class ScreensTest {
         }
 
         onNodeWithText("Bank").assertIsDisplayed()
+        onNodeWithText("Currency").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
+    }
+
+    @Test
+    fun currencyPickerSearchesAndSelectsACurrency() = runComposeUiTest {
+        startKoin {
+            modules(module { viewModel { bankAccountFormViewModel() } })
+        }
+        setContent {
+            WithTestOwners {
+                BankAccountFormScreen()
+            }
+        }
+
+        onNodeWithText("Submit").performClick()
+        onNodeWithText("Please select a currency").assertIsDisplayed()
+
+        onNodeWithTag("currency").performClick()
+        waitForIdle()
+        onNodeWithText(rial.visibleLabel()).assertIsDisplayed()
+        onNodeWithText(dollar.visibleLabel()).assertIsDisplayed()
+        onNodeWithText(euro.visibleLabel()).assertIsDisplayed()
+        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
+
+        onNodeWithTag("currency-search").performTextInput("GBP")
+        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
+        onAllNodesWithText(euro.visibleLabel()).assertCountEquals(0)
+
+        onNodeWithText(pound.visibleLabel()).performClick()
+        waitForIdle()
+
+        onAllNodesWithText("Choose a currency").assertCountEquals(0)
+        onAllNodesWithText("Please select a currency").assertCountEquals(0)
+        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
+        onAllNodesWithText(euro.visibleLabel()).assertCountEquals(0)
     }
 
     @Test
@@ -218,6 +255,16 @@ class ScreensTest {
                     BankEnterprisePublicPortable(globalID = "1", name = "Mellat", bic = "BKMTIRTH"),
                 ),
             ),
+            FakeCurrencyContract(listOf(rial, dollar, euro, pound)),
         )
+    }
+
+    private fun CurrencyPublicPortable.visibleLabel(): String = "$symbol $flag $key $name"
+
+    private companion object {
+        val rial = CurrencyPublicPortable(globalID = "irr", symbol = "Rl", flag = "IR", key = "IRR", name = "Iranian rial", orderIndex = 0)
+        val dollar = CurrencyPublicPortable(globalID = "usd", symbol = "$", flag = "US", key = "USD", name = "US dollar", orderIndex = 1)
+        val euro = CurrencyPublicPortable(globalID = "eur", symbol = "E", flag = "EU", key = "EUR", name = "Euro", orderIndex = 2)
+        val pound = CurrencyPublicPortable(globalID = "gbp", symbol = "P", flag = "GB", key = "GBP", name = "Pound sterling", orderIndex = 3)
     }
 }

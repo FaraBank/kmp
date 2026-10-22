@@ -62,8 +62,8 @@ class BankEnterpriseService(
 	private fun sync(
 		remoteItems: List<BankEnterprisePublicPortable>
 	) {
+		val now = Clock.System.now().toEpochMilliseconds()
 		for ((bic, globalID, logo, name) in remoteItems) {
-			val now = Clock.System.now().toEpochMilliseconds()
 			bankEnterpriseQueries.upsertItem(
 				globalID = globalID!!,
 				orderIndex = 0,
@@ -73,5 +73,6 @@ class BankEnterpriseService(
 				updated = now
 			)
 		}
+		bankEnterpriseQueries.deleteRemoved(now)
 	}
 }

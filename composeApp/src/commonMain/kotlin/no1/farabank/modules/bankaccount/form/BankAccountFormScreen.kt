@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.label_iban
@@ -20,6 +21,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun BankAccountFormScreen() {
 	val vm: BankAccountFormViewModel = koinViewModel()
 	val bankEnterprises = vm.bankEnterprises.collectAsState()
+	val currencies = vm.currencies.collectAsState()
 
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 		BankEnterprisePicker(
@@ -35,6 +37,12 @@ fun BankAccountFormScreen() {
 			onValueChange = vm::setIban,
 			label = { Text(stringResource(Res.string.label_iban)) },
 			error = vm.ibanError.value,
+		)
+		CurrencyPicker(
+			currencies = currencies.value,
+			selected = vm.currencyValue.value,
+			onSelect = vm::selectCurrency,
+			error = vm.currencyError.value,
 		)
 		Button(onClick = { vm.submit() }) {
 			Text("Submit")

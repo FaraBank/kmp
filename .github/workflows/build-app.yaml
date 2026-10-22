@@ -10,6 +10,28 @@ env:
   FB_AUTH_CALLBACK: farabank://auth/callback
 
 jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install display libraries
+        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6 libxrender1
+
+      - name: Run tests
+        run: xvfb-run ./gradlew :composeApp:jvmTest --stacktrace
+
   android:
     name: Android
     runs-on: ubuntu-latest
@@ -30,7 +52,7 @@ jobs:
         run: ./gradlew :composeApp:generateOpenapi :androidApp:assembleRelease :androidApp:bundleRelease --stacktrace
 
       - name: Upload Android packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android
           if-no-files-found: error

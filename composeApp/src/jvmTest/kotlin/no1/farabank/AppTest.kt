@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.setMain
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.FakeBankEnterpriseContract
+import no1.farabank.testing.FakeCurrencyContract
 import no1.farabank.testing.WithTestOwners
 import no1.farabank.testing.authenticatedSession
 import no1.farabank.vm.AppViewModel
@@ -87,7 +88,7 @@ class AppTest {
             modules(
                 module {
                     viewModel { AppViewModel(auth) }
-                    viewModel { BankAccountFormViewModel(FakeBankEnterpriseContract()) }
+                    viewModel { BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract()) }
                 },
             )
         }

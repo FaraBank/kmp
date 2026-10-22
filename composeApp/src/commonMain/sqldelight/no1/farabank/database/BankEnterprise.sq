@@ -23,3 +23,6 @@ SELECT * FROM BankEnterpriseEntity ORDER BY OrderIndex;
 upsertItem:
 INSERT OR REPLACE INTO BankEnterpriseEntity (GlobalID, OrderIndex, Name, Bic, Logo, Updated)
 VALUES (:globalID, :orderIndex, :name, :bic, :logo, :updated);
+
+deleteRemoved:
+DELETE FROM BankEnterpriseEntity WHERE Updated < :updated;

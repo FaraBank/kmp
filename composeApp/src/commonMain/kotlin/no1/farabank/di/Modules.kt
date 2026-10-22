@@ -16,6 +16,8 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import no1.farabank.modules.currency.CurrencyContract
+import no1.farabank.modules.currency.CurrencyService
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -43,10 +45,12 @@ val commonModule: Module = module {
 	single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
 	single { get<Database>().bankAccountQueries }
 	single { get<Database>().bankEnterpriseQueries }
+	single { get<Database>().currencyQueries }
 	single { BankAccountRepo(get()) }
 	single<BankEnterpriseContract> { BankEnterpriseService(get(), get()) }
+	single<CurrencyContract> { CurrencyService(get(), get()) }
 	viewModel { AppViewModel(get()) }
-	viewModel { BankAccountFormViewModel(get()) }
+	viewModel { BankAccountFormViewModel(get(), get()) }
 }
 
 expect fun targetModule(): Module

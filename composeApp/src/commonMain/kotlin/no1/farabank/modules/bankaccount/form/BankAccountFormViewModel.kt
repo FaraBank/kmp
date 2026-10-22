@@ -5,18 +5,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import no1.farabank.Config.FLOW_SUB_TIMEOUT
 import no1.farabank.api.model.BankEnterprisePublicPortable
+import no1.farabank.api.model.CurrencyPublicPortable
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
+import no1.farabank.modules.currency.CurrencyContract
 import no1.farabank.primitives.Iban
 
 class BankAccountFormViewModel(
-	private val bankEnterpriseContract: BankEnterpriseContract,
+	private val bankEnterpriseProvider: BankEnterpriseContract,
+	private val currencyProvider: CurrencyContract,
 ) : ViewModel() {
 	val bankEnterpriseValue = mutableStateOf<BankEnterprisePublicPortable?>(null)
 	val bankEnterpriseError = mutableStateOf<String?>(null)
-	val bankEnterprises = bankEnterpriseContract.refreshingItemsFlow().stateIn(
+	val bankEnterprises = bankEnterpriseProvider.refreshingItemsFlow().stateIn(
 		scope = viewModelScope,
-		started = SharingStarted.WhileSubscribed(500_000),
+		started = SharingStarted.WhileSubscribed(FLOW_SUB_TIMEOUT),
+		initialValue = emptyList(),
+	)
+
+	val currencyValue = mutableStateOf<CurrencyPublicPortable?>(null)
+	val currencyError = mutableStateOf<String?>(null)
+	val currencies = currencyProvider.refreshingItemsFlow().stateIn(
+		scope = viewModelScope,
+		started = SharingStarted.WhileSubscribed(FLOW_SUB_TIMEOUT),
 		initialValue = emptyList(),
 	)
 
@@ -25,6 +37,11 @@ class BankAccountFormViewModel(
 
 	fun selectBankEnterprise(enterprise: BankEnterprisePublicPortable) {
 		bankEnterpriseValue.value = enterprise
+	}
+
+	fun selectCurrency(currency: CurrencyPublicPortable) {
+		currencyValue.value = currency
+		currencyError.value = ""
 	}
 
 	fun setIban(value: String) {
@@ -36,6 +53,13 @@ class BankAccountFormViewModel(
 		if (bankEnterpriseValue.value == null) {
 			bankEnterpriseError.value = "Please select a bank enterprise"
 			anyError = true;
+		}
+
+		if (currencyValue.value == null) {
+			currencyError.value = "Please select a currency"
+			anyError = true;
+		} else {
+			currencyError.value = ""
 		}
 
 		val iban = Iban.tryParse(ibanValue.value)

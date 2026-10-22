@@ -1,4 +1,9 @@
 package no1.farabank.utility
 
-class CharSequenceUtility {
+fun CharSequence?.isUseful(): Boolean {
+	return !this.isNullOrBlank()
+}
+
+fun CharSequence?.isUseless(): Boolean {
+	return this.isNullOrBlank()
 }
