@@ -4,6 +4,9 @@
     <string name="login_or_register">Login or Register</string>
     <string name="checking_session">Checking if you are logged in or not...</string>
     <string name="label_name">Name</string>
+    <string name="label_customer_id">Customer ID</string>
+    <string name="label_comment">Comment</string>
+    <string name="optional_details">Optional details</string>
     <string name="label_bank">Bank</string>
     <string name="label_currency">Currency</string>
     <string name="label_iban">IBAN *</string>

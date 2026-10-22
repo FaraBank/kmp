@@ -101,6 +101,34 @@ class ScreensTest {
         onNodeWithText("Bank").assertIsDisplayed()
         onNodeWithText("Currency").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
+        onNodeWithText("Optional details").assertIsDisplayed()
+        onAllNodesWithText("Name").assertCountEquals(0)
+    }
+
+    @Test
+    fun optionalDetailsOpenWhenRequested() = runComposeUiTest {
+        startKoin {
+            modules(module { viewModel { bankAccountFormViewModel() } })
+        }
+        setContent {
+            WithTestOwners {
+                BankAccountFormScreen()
+            }
+        }
+
+        onNodeWithTag("optional-details").performClick()
+        waitForIdle()
+        onNodeWithText("Name").assertIsDisplayed()
+        onNodeWithText("Customer ID").assertIsDisplayed()
+        onNodeWithText("Comment").assertIsDisplayed()
+
+        onNodeWithTag("account-name").performTextInput("Salary")
+        onNodeWithTag("customer-id").performTextInput("C-1")
+        onNodeWithTag("comment").performTextInput("Rent")
+
+        onNodeWithTag("account-name").assertTextEquals("Name", "Salary")
+        onNodeWithTag("customer-id").assertTextEquals("Customer ID", "C-1")
+        onNodeWithTag("comment").assertTextEquals("Comment", "Rent")
     }
 
     @Test

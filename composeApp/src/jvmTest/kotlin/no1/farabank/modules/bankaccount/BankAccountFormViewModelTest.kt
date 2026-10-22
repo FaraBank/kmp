@@ -76,4 +76,18 @@ class BankAccountFormViewModelTest {
         assertEquals("IRR", viewModel.currencyValue.value?.key)
         assertEquals("", viewModel.currencyError.value)
     }
+
+    @Test
+    fun optionalFieldsKeepWhatWasTyped() {
+        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+
+        viewModel.setName("Salary")
+        viewModel.setCustomerId("C-1")
+        viewModel.setComment("Rent")
+        viewModel.submit()
+
+        assertEquals("Salary", viewModel.nameValue.value)
+        assertEquals("C-1", viewModel.customerIdValue.value)
+        assertEquals("Rent", viewModel.commentValue.value)
+    }
 }

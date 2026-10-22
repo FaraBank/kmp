@@ -35,6 +35,10 @@ class BankAccountFormViewModel(
 	val ibanValue = mutableStateOf("")
 	val ibanError = mutableStateOf("")
 
+	val nameValue = mutableStateOf("")
+	val customerIdValue = mutableStateOf("")
+	val commentValue = mutableStateOf("")
+
 	fun selectBankEnterprise(enterprise: BankEnterprisePublicPortable) {
 		bankEnterpriseValue.value = enterprise
 	}
@@ -46,6 +50,18 @@ class BankAccountFormViewModel(
 
 	fun setIban(value: String) {
 		ibanValue.value = value
+	}
+
+	fun setName(value: String) {
+		nameValue.value = value
+	}
+
+	fun setCustomerId(value: String) {
+		customerIdValue.value = value
+	}
+
+	fun setComment(value: String) {
+		commentValue.value = value
 	}
 
 	fun submit() {

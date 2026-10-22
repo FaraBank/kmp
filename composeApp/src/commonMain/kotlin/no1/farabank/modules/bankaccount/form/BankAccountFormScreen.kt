@@ -1,18 +1,47 @@
 package no1.farabank.modules.bankaccount.form
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.label_comment
+import no1.farabank.generated.resources.label_customer_id
 import no1.farabank.generated.resources.label_iban
+import no1.farabank.generated.resources.label_name
+import no1.farabank.generated.resources.optional_details
 import no1.farabank.modules.bankenterprise.BankEnterprisePicker
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -22,6 +51,7 @@ fun BankAccountFormScreen() {
 	val vm: BankAccountFormViewModel = koinViewModel()
 	val bankEnterprises = vm.bankEnterprises.collectAsState()
 	val currencies = vm.currencies.collectAsState()
+	var open by remember { mutableStateOf(false) }
 
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 		BankEnterprisePicker(
@@ -44,6 +74,52 @@ fun BankAccountFormScreen() {
 			onSelect = vm::selectCurrency,
 			error = vm.currencyError.value,
 		)
+		Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+			Row(
+				modifier = Modifier
+					.fillMaxWidth()
+					.testTag("optional-details")
+					.clickable { open = !open }
+					.background(Color.LightGray, shape = RoundedCornerShape(5.dp))
+					.padding(16.dp),
+				horizontalArrangement = Arrangement.SpaceBetween,
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				Text(stringResource(Res.string.optional_details))
+				Icon(
+					imageVector = if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+					contentDescription = null,
+				)
+			}
+			AnimatedVisibility(
+				visible = open,
+				enter = expandVertically() + fadeIn(),
+				exit = shrinkVertically() + fadeOut(),
+			) {
+				Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+					TextField(
+						value = vm.nameValue.value,
+						onValueChange = vm::setName,
+						label = { Text(stringResource(Res.string.label_name)) },
+						singleLine = true,
+						modifier = Modifier.fillMaxWidth().testTag("account-name"),
+					)
+					TextField(
+						value = vm.customerIdValue.value,
+						onValueChange = vm::setCustomerId,
+						label = { Text(stringResource(Res.string.label_customer_id)) },
+						singleLine = true,
+						modifier = Modifier.fillMaxWidth().testTag("customer-id"),
+					)
+					TextField(
+						value = vm.commentValue.value,
+						onValueChange = vm::setComment,
+						label = { Text(stringResource(Res.string.label_comment)) },
+						modifier = Modifier.fillMaxWidth().testTag("comment"),
+					)
+				}
+			}
+		}
 		Button(onClick = { vm.submit() }) {
 			Text("Submit")
 		}
