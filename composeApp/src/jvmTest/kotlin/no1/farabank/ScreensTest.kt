@@ -37,6 +37,7 @@ import no1.farabank.modules.authentication.LoadingScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.testing.FakeAuthentication
+import no1.farabank.testing.FakeBankAccountContract
 import no1.farabank.testing.FakeBankEnterpriseContract
 import no1.farabank.testing.FakeCurrencyContract
 import no1.farabank.testing.WithTestOwners
@@ -119,16 +120,19 @@ class ScreensTest {
 
         onNodeWithTag("optional-details").performClick()
         waitForIdle()
-        onNodeWithText("Name").assertIsDisplayed()
+        onNodeWithText("Account Name").assertIsDisplayed()
+        onNodeWithText("Holder Name").assertIsDisplayed()
         onNodeWithText("Customer ID").assertIsDisplayed()
         onNodeWithText("Comment").assertIsDisplayed()
         onNodeWithText("Balance").assertIsDisplayed()
 
         onNodeWithTag("account-name").performTextInput("Salary")
+        onNodeWithTag("holder-name").performTextInput("Ada")
         onNodeWithTag("customer-id").performTextInput("C-1")
         onNodeWithTag("comment").performTextInput("Rent")
 
-        onNodeWithTag("account-name").assertTextEquals("Name", "Salary")
+        onNodeWithTag("account-name").assertTextEquals("Account Name", "Salary")
+        onNodeWithTag("holder-name").assertTextEquals("Holder Name", "Ada")
         onNodeWithTag("customer-id").assertTextEquals("Customer ID", "C-1")
         onNodeWithTag("comment").assertTextEquals("Comment", "Rent")
     }
@@ -167,22 +171,22 @@ class ScreensTest {
 
         onNodeWithTag("currency").performClick()
         waitForIdle()
-        onNodeWithText(rial.visibleLabel()).assertIsDisplayed()
-        onNodeWithText(dollar.visibleLabel()).assertIsDisplayed()
-        onNodeWithText(euro.visibleLabel()).assertIsDisplayed()
-        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
+        onNodeWithText(rial.listLabel()).assertIsDisplayed()
+        onNodeWithText(dollar.listLabel()).assertIsDisplayed()
+        onNodeWithText(euro.listLabel()).assertIsDisplayed()
+        onNodeWithText(pound.listLabel()).assertIsDisplayed()
 
         onNodeWithTag("currency-search").performTextInput("GBP")
-        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
-        onAllNodesWithText(euro.visibleLabel()).assertCountEquals(0)
+        onNodeWithText(pound.listLabel()).assertIsDisplayed()
+        onAllNodesWithText(euro.listLabel()).assertCountEquals(0)
 
-        onNodeWithText(pound.visibleLabel()).performClick()
+        onNodeWithText(pound.listLabel()).performClick()
         waitForIdle()
 
         onAllNodesWithText("Choose a currency").assertCountEquals(0)
         onAllNodesWithText("Please select a currency").assertCountEquals(0)
-        onNodeWithText(pound.visibleLabel()).assertIsDisplayed()
-        onAllNodesWithText(euro.visibleLabel()).assertCountEquals(0)
+        onNodeWithText(pound.fieldLabel()).assertIsDisplayed()
+        onAllNodesWithText(euro.listLabel()).assertCountEquals(0)
         onNodeWithTag("currency-flag").assertTextEquals("GB")
 
         onNodeWithTag("optional-details").performClick()
@@ -303,6 +307,7 @@ class ScreensTest {
 
     private fun bankAccountFormViewModel(): BankAccountFormViewModel {
         return BankAccountFormViewModel(
+            FakeBankAccountContract(),
             FakeBankEnterpriseContract(
                 listOf(
                     BankEnterprisePublicPortable(globalID = "2", name = "Melli", bic = "MELIIRTH"),
@@ -310,10 +315,13 @@ class ScreensTest {
                 ),
             ),
             FakeCurrencyContract(listOf(rial, dollar, euro, pound)),
+            FakeAuthentication(),
         )
     }
 
-    private fun CurrencyPublicPortable.visibleLabel(): String = "$symbol $flag $key $name"
+    private fun CurrencyPublicPortable.listLabel(): String = "$symbol $flag $key $name"
+
+    private fun CurrencyPublicPortable.fieldLabel(): String = "$symbol $key $name"
 
     private companion object {
         val rial = CurrencyPublicPortable(globalID = "irr", symbol = "Rl", flag = "IR", key = "IRR", name = "Iranian rial", orderIndex = 0)

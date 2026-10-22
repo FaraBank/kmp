@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.setMain
 import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.api.model.CurrencyPublicPortable
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
+import no1.farabank.testing.FakeAuthentication
+import no1.farabank.testing.FakeBankAccountContract
 import no1.farabank.testing.FakeBankEnterpriseContract
 import no1.farabank.testing.FakeCurrencyContract
 import kotlin.test.AfterTest
@@ -33,7 +35,7 @@ class BankAccountFormViewModelTest {
     fun bankEnterprisesPublishesContractItems() = runTest {
         val mellat = BankEnterprisePublicPortable(globalID = "2", name = "Mellat", bic = "BKMTIRTH")
         val melli = BankEnterprisePublicPortable(globalID = "1", name = "Melli", bic = "MELIIRTH")
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(listOf(mellat, melli)), FakeCurrencyContract())
+        val viewModel = viewModel(enterprises = listOf(mellat, melli))
 
         assertEquals(listOf("Mellat", "Melli"), viewModel.bankEnterprises.first { it.isNotEmpty() }.map { it.name })
     }
@@ -41,7 +43,7 @@ class BankAccountFormViewModelTest {
     @Test
     fun selectBankEnterpriseKeepsTheChoice() {
         val mellat = BankEnterprisePublicPortable(globalID = "2", name = "Mellat")
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(listOf(mellat)), FakeCurrencyContract())
+        val viewModel = viewModel(enterprises = listOf(mellat))
 
         viewModel.selectBankEnterprise(mellat)
 
@@ -52,7 +54,7 @@ class BankAccountFormViewModelTest {
     @Test
     fun selectCurrencyKeepsTheChoice() {
         val euro = CurrencyPublicPortable(globalID = "eur", key = "EUR", name = "Euro")
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+        val viewModel = viewModel()
 
         viewModel.selectCurrency(euro)
 
@@ -64,7 +66,7 @@ class BankAccountFormViewModelTest {
     @Test
     fun submitRequiresACurrency() {
         val rial = CurrencyPublicPortable(globalID = "irr", key = "IRR", name = "Iranian rial")
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+        val viewModel = viewModel()
 
         viewModel.submit()
 
@@ -79,21 +81,21 @@ class BankAccountFormViewModelTest {
 
     @Test
     fun optionalFieldsKeepWhatWasTyped() {
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+        val viewModel = viewModel()
 
-        viewModel.setName("Salary")
+        viewModel.setAccountName("Salary")
         viewModel.setCustomerId("C-1")
         viewModel.setComment("Rent")
         viewModel.submit()
 
-        assertEquals("Salary", viewModel.nameValue.value)
+        assertEquals("Salary", viewModel.accountNameValue.value)
         assertEquals("C-1", viewModel.customerIdValue.value)
         assertEquals("Rent", viewModel.commentValue.value)
     }
 
     @Test
     fun submitRequiresABalance() {
-        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+        val viewModel = viewModel()
 
         viewModel.submit()
 
@@ -104,5 +106,17 @@ class BankAccountFormViewModelTest {
 
         assertEquals("1,234.50", viewModel.balanceValue.value)
         assertEquals("", viewModel.balanceError.value)
+    }
+
+    private fun viewModel(
+        enterprises: List<BankEnterprisePublicPortable> = emptyList(),
+        currencies: List<CurrencyPublicPortable> = emptyList(),
+    ): BankAccountFormViewModel {
+        return BankAccountFormViewModel(
+            FakeBankAccountContract(),
+            FakeBankEnterpriseContract(enterprises),
+            FakeCurrencyContract(currencies),
+            FakeAuthentication(),
+        )
     }
 }

@@ -3,26 +3,29 @@ import kotlin.Boolean;
 import kotlin.time.Instant;
 
 -- noinspection UnusedColumn
-CREATE TABLE bankAccountEntity (
-    id INTEGER NOT NULL,
-	syncForced INTEGER AS Boolean,
-	globalId INTEGER,
-	created INTEGER AS Instant NOT NULL,
-	updated INTEGER AS Instant,
-	deleted INTEGER AS Instant,
-	currency TEXT AS Currencies NOT NULL,
-	name TEXT,
-	balanceSigned INTEGER NOT NULL,
-	balanceAbsolute INTEGER NOT NULL,
-	displayableNumber TEXT NOT NULL,
-	number TEXT NOT NULL,
-	iban TEXT NOT NULL,
-	customerId TEXT,
-	comment TEXT,
-	balanceLastUpdate INTEGER,
-	bankName TEXT,
-	BIC TEXT
+CREATE TABLE BankAccountEntity (
+    id INTEGER NOT NULL CONSTRAINT PK_BANK_ACCOUNT PRIMARY KEY AUTOINCREMENT,
+	SyncForced INTEGER AS Boolean,
+	GlobalId INTEGER,
+	Created INTEGER AS Instant NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+	Updated INTEGER AS Instant,
+	Currency TEXT NOT NULL,
+	AccountName TEXT,
+	HolderName TEXT,
+	BalanceSigned INTEGER NOT NULL,
+	BalanceAbsolute INTEGER NOT NULL,
+	DisplayableNumber TEXT NOT NULL,
+	Number TEXT NOT NULL,
+	Iban TEXT NOT NULL,
+	CustomerId TEXT,
+	Comment TEXT,
+	BalanceLastUpdate INTEGER,
+	BankGlobalID TEXT
 );
 
 list:
-SELECT * FROM bankAccountEntity;
+SELECT * FROM BankAccountEntity;
+
+upsert:
+INSERT OR REPLACE INTO BankAccountEntity (SyncForced, GlobalId, Updated,Currency,AccountName,HolderName,BalanceSigned,BalanceAbsolute,DisplayableNumber,Number,Iban,CustomerId,Comment,BalanceLastUpdate,BankGlobalID)
+VALUES (:syncForced, :globalId, :updated,:currency,:accountName,:holderName,:balanceSigned,:balanceAbsolute,:displayableNumber,:number,:iban,:customerId,:comment,:balanceLastUpdate,:bankGlobalId);

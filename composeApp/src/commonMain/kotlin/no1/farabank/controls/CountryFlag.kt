@@ -12,7 +12,13 @@ fun countryFlag(value: String): String? {
 	}
 
 	return buildString {
-		appendCodePoint(0x1F1E6 + (first - 'A'))
-		appendCodePoint(0x1F1E6 + (second - 'A'))
+		appendRegionalIndicator(first)
+		appendRegionalIndicator(second)
 	}
+}
+
+private fun StringBuilder.appendRegionalIndicator(letter: Char) {
+	val value = 0x1F1E6 + (letter - 'A') - 0x10000
+	append(((value ushr 10) + 0xD800).toChar())
+	append(((value and 0x3FF) + 0xDC00).toChar())
 }

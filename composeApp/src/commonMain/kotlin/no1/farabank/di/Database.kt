@@ -40,8 +40,6 @@ fun createDatabase(driver: SqlDriver): Database {
         BankAccountEntity.Adapter(
             InstantColumnAdapter,
             InstantColumnAdapter,
-            InstantColumnAdapter,
-            EnumColumnAdapter<Currencies>()
         ),
         BankCardEntity.Adapter(
             InstantColumnAdapter,

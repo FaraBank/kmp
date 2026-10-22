@@ -6,24 +6,23 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -36,17 +35,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import no1.farabank.controls.BalanceEntry
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.bank_account_form_title_creating
+import no1.farabank.generated.resources.bank_account_form_title_updating
 import no1.farabank.generated.resources.label_balance
 import no1.farabank.generated.resources.label_comment
 import no1.farabank.generated.resources.label_customer_id
 import no1.farabank.generated.resources.label_iban
-import no1.farabank.generated.resources.label_name
+import no1.farabank.generated.resources.label_account_name
+import no1.farabank.generated.resources.label_holder_name
 import no1.farabank.generated.resources.optional_details
+import no1.farabank.generated.resources.placeholder_account_name
+import no1.farabank.generated.resources.placeholder_holder_name
 import no1.farabank.modules.bankenterprise.BankEnterprisePicker
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,6 +66,12 @@ fun BankAccountFormScreen() {
 	var open by remember { mutableStateOf(false) }
 
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+		Text(
+			text = if (vm.bankAccountValue.value == null) stringResource(Res.string.bank_account_form_title_creating) else stringResource(Res.string.bank_account_form_title_updating),
+			fontSize = TextUnit(24f, TextUnitType.Sp),
+			modifier = Modifier.fillMaxWidth(),
+			fontWeight = FontWeight.Black
+		)
 		BankEnterprisePicker(
 			selected = vm.bankEnterpriseValue.value,
 			enterprises = bankEnterprises.value,
@@ -103,12 +116,22 @@ fun BankAccountFormScreen() {
 			) {
 				Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 					TextField(
-						value = vm.nameValue.value,
-						onValueChange = vm::setName,
-						leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
-						label = { Text(stringResource(Res.string.label_name)) },
+						value = vm.accountNameValue.value,
+						onValueChange = vm::setAccountName,
+						leadingIcon = { Icon(Icons.Filled.Money, contentDescription = null) },
+						label = { Text(stringResource(Res.string.label_account_name)) },
+						placeholder = { Text(stringResource(Res.string.placeholder_account_name)) },
 						singleLine = true,
 						modifier = Modifier.fillMaxWidth().testTag("account-name"),
+					)
+					TextField(
+						value = vm.holderNameValue.value,
+						onValueChange = vm::setHolderName,
+						leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+						label = { Text(stringResource(Res.string.label_holder_name)) },
+						placeholder = { Text(stringResource(Res.string.placeholder_holder_name)) },
+						singleLine = true,
+						modifier = Modifier.fillMaxWidth().testTag("holder-name"),
 					)
 					TextField(
 						value = vm.customerIdValue.value,

@@ -49,7 +49,7 @@ fun CurrencyPicker(
 	var query by remember { mutableStateOf("") }
 	val labeled = currencies.map { it to it.label() }
 	val visible = remember(labeled, query) { labeled.matchingCurrencyQuery(query) }
-	val selectedName = selected?.let { currency -> labeled.first { it.first == currency }.second }.orEmpty()
+	val selectedName = selected?.let { currency -> labeled.first { it.first == currency }.first.textual() }.orEmpty()
 
 	Box(modifier = modifier.fillMaxWidth()) {
 		TextField(
@@ -132,6 +132,10 @@ fun CurrencyPicker(
 
 private fun CurrencyPublicPortable.label(): String {
 	return "$symbol $flag $key $name"
+}
+
+private fun CurrencyPublicPortable.textual(): String {
+	return "$symbol $key $name"
 }
 
 private fun List<Pair<CurrencyPublicPortable, String>>.matchingCurrencyQuery(

@@ -3,7 +3,10 @@
     <string name="app_name">FaraBank+</string>
     <string name="login_or_register">Login or Register</string>
     <string name="checking_session">Checking if you are logged in or not...</string>
-    <string name="label_name">Name</string>
+    <string name="label_account_name">Account Name</string>
+    <string name="placeholder_account_name">Like Salary, Savings, etc.</string>
+    <string name="label_holder_name">Holder Name</string>
+    <string name="placeholder_holder_name">Name of person(s) owning the account.</string>
     <string name="label_customer_id">Customer ID</string>
     <string name="label_comment">Comment</string>
     <string name="optional_details">Optional details</string>
@@ -29,4 +32,6 @@
     <string name="authenticating">Authenticating... Please wait.</string>
     <string name="loading">Loading...</string>
     <string name="layout_direction">ltr</string>
+    <string name="bank_account_form_title_creating">Creating...</string>
+    <string name="bank_account_form_title_updating">Updating...</string>
 </resources>

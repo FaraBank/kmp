@@ -50,7 +50,7 @@ val commonModule: Module = module {
 	single<BankEnterpriseContract> { BankEnterpriseService(get(), get()) }
 	single<CurrencyContract> { CurrencyService(get(), get()) }
 	viewModel { AppViewModel(get()) }
-	viewModel { BankAccountFormViewModel(get(), get()) }
+	viewModel { BankAccountFormViewModel(get(), get(), get(), get()) }
 }
 
 expect fun targetModule(): Module
