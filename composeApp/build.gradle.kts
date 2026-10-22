@@ -1,8 +1,10 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -121,8 +123,12 @@ kotlin {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqldelight.native.driver)
         }
-        jvmMain.dependencies {
-            implementation(libs.sqldelight.sqlite.driver)
+        jvmMain {
+            kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.sqldelight.sqlite.driver)
+            }
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
@@ -222,7 +228,7 @@ compose.resources {
     packageOfResClass = "no1.farabank.generated.resources"
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+tasks.withType<KotlinCompilationTask<*>>().configureEach {
     dependsOn(tasks.named("generateOpenapi"))
 }
 
@@ -243,6 +249,14 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
         "web" to mapOf(
             "authClientId" to "KMP\$WEB",
             "apiClientId" to "KMP\$WEB#1",
+        ),
+        "win" to mapOf(
+            "authClientId" to "KMP\$WIN",
+            "apiClientId" to "KMP\$WIN#1",
+        ),
+        "mac" to mapOf(
+            "authClientId" to "KMP\$MAC",
+            "apiClientId" to "KMP\$MAC#1",
         ),
     ),
 )
@@ -298,16 +312,23 @@ fun writeBuildConfig(platformKey: String) {
     )
 }
 
+val desktopPlatformKey = when {
+    System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "mac"
+    else -> "win"
+}
+
 val buildConfigCompiles = linkedMapOf(
     "and" to mutableListOf<TaskProvider<out Task>>(),
     "ios" to mutableListOf(),
     "web" to mutableListOf(),
+    desktopPlatformKey to mutableListOf(),
 )
 kotlin.targets.all {
     val platformKey = when {
         name.contains("android", ignoreCase = true) -> "and"
         name.contains("ios", ignoreCase = true) -> "ios"
         name == "js" || name == "wasmJs" -> "web"
+        name == "jvm" -> desktopPlatformKey
         else -> null
     } ?: return@all
     compilations.all {
@@ -332,6 +353,30 @@ iosCompiles.forEach { compileTask ->
 }
 webCompiles.forEach { compileTask ->
     compileTask.configure { mustRunAfter(*(androidCompiles + iosCompiles).toTypedArray()) }
+}
+val desktopCompiles = buildConfigCompiles.getValue(desktopPlatformKey)
+desktopCompiles.forEach { compileTask ->
+    compileTask.configure { mustRunAfter(*(androidCompiles + iosCompiles + webCompiles).toTypedArray()) }
+}
+
+compose.desktop {
+    application {
+        mainClass = "no1.farabank.MainKt"
+        nativeDistributions {
+            targetFormats(TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Pkg)
+            packageName = "FaraBank"
+            packageVersion = "1.0.0"
+            description = "FaraBank"
+            vendor = "FaraBank"
+            windows {
+                menuGroup = "FaraBank"
+                upgradeUuid = "a3c1e8f4-6b2d-4e7a-9c15-0d8f2b6a4e71"
+            }
+            macOS {
+                bundleID = "no1.farabank.desktop"
+            }
+        }
+    }
 }
 
 private fun kotlinLiteral(value: String): String {

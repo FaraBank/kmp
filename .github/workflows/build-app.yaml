@@ -2,38 +2,190 @@ name: Build
 on:
   push:
   workflow_dispatch:
+
+env:
+  FB_ENV: dev
+  FB_AUTH_REALM_URL: https://auth.farabank.app/realms/fb
+  FB_API_URL: https://api.farabank.app
+  FB_AUTH_CALLBACK: farabank://auth/callback
+
 jobs:
-  build:
+  android:
+    name: Android
     runs-on: ubuntu-latest
-    env:
-      FB_ENV: dev
-      FB_AUTH_REALM_URL: https://auth.farabank.app/realms/fb
-      FB_API_URL: https://api.farabank.app
-      FB_AUTH_CALLBACK: farabank://auth/callback
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build Android release
+        run: ./gradlew :composeApp:generateOpenapi :androidApp:assembleRelease :androidApp:bundleRelease --stacktrace
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: android
+          if-no-files-found: error
+          path: |
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/bundle/release/*.aab
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: "24"
           check-latest: true
-
-      - name: Verify toolchain
-        run: |
-          node --version
-          npm --version
 
       - name: Setup JDK
         uses: actions/setup-java@v6
         with:
-          java-version: '21'
-          distribution: 'microsoft'
-          cache: 'gradle'
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build
+      - name: Build web distributions
+        run: ./gradlew :composeApp:generateOpenapi :composeApp:jsBrowserDistribution :composeApp:wasmJsBrowserDistribution --stacktrace
+
+      - name: Upload web distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: web
+          if-no-files-found: error
+          path: |
+            composeApp/build/dist/js/productionExecutable/
+            composeApp/build/dist/wasmJs/productionExecutable/
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods -v 1.16.2
+
+      - name: Generate Kotlin framework
         run: |
-          ./gradlew generateOpenapi build --stacktrace
+          chmod +x ./gradlew
+          ./gradlew :composeApp:generateOpenapi :composeApp:generateDummyFramework --stacktrace
+
+      - name: Install pods
+        working-directory: iosApp
+        run: pod install
+
+      - name: Build iOS app
+        working-directory: iosApp
+        run: |
+          xcodebuild \
+            -workspace iosApp.xcworkspace \
+            -scheme iOS \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: iosApp
+        run: |
+          app_path="$(find build/Build/Products -type d -name '*.app' -print -quit)"
+          test -n "$app_path"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$app_path" Payload/
+          zip -r "$GITHUB_WORKSPACE/FaraBank-ios.ipa" Payload
+
+      - name: Upload iOS package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          if-no-files-found: error
+          path: FaraBank-ios.ipa
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build Windows installers
+        shell: bash
+        run: ./gradlew :composeApp:generateOpenapi :composeApp:packageExe :composeApp:packageMsi --stacktrace
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            composeApp/build/compose/binaries/main/exe/*.exe
+            composeApp/build/compose/binaries/main/msi/*.msi
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build macOS installers
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :composeApp:generateOpenapi :composeApp:packageDmg :composeApp:packagePkg --stacktrace
+
+      - name: Upload macOS installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          if-no-files-found: error
+          path: |
+            composeApp/build/compose/binaries/main/dmg/*.dmg
+            composeApp/build/compose/binaries/main/pkg/*.pkg
