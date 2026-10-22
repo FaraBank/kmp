@@ -5,6 +5,8 @@
     <string name="checking_session">Checking if you are logged in or not...</string>
     <string name="label_name">Name</string>
     <string name="label_bank">Bank</string>
+    <string name="label_iban">IBAN *</string>
+    <string name="iban_needed">IBAN needed</string>
     <string name="choose_bank">Choose a bank</string>
     <string name="search_banks">Search banks</string>
     <string name="no_banks">No banks are available</string>

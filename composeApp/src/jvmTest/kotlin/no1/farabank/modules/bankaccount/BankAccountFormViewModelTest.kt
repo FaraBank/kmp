@@ -43,7 +43,7 @@ class BankAccountFormViewModelTest {
 
         viewModel.selectBankEnterprise(mellat)
 
-        assertEquals("2", viewModel.selectedBankEnterprise.value?.globalID)
-        assertEquals("Mellat", viewModel.selectedBankEnterprise.value?.name)
+        assertEquals("2", viewModel.bankEnterpriseValue.value?.globalID)
+        assertEquals("Mellat", viewModel.bankEnterpriseValue.value?.name)
     }
 }

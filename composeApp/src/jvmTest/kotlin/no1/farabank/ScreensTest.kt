@@ -1,6 +1,12 @@
 package no1.farabank
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -14,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +28,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import no1.farabank.api.model.BankEnterprisePublicPortable
+import no1.farabank.controls.IbanEntry
+import no1.farabank.controls.IbanMask
 import no1.farabank.modules.authentication.AuthenticateScreen
 import no1.farabank.modules.authentication.LoadingScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
@@ -88,6 +97,75 @@ class ScreensTest {
         }
 
         onNodeWithText("Bank").assertIsDisplayed()
+        onNodeWithText("IBAN *").assertIsDisplayed()
+    }
+
+    @Test
+    fun ibanEntryFormatsTypedText() = runComposeUiTest {
+        startKoin {
+            modules(module { viewModel { bankAccountFormViewModel() } })
+        }
+        setContent {
+            WithTestOwners {
+                BankAccountFormScreen()
+            }
+        }
+
+        onNodeWithTag("iban").performTextInput("ir8205")
+
+        onNodeWithTag("iban").assertTextEquals("IBAN *", "IR8205-5678-9012-3456-7890-1234")
+    }
+
+    @Test
+    fun ibanEntryChecksTheValueWhenFocusLeaves() = runComposeUiTest {
+        setContent {
+            WithTestOwners {
+                var text by remember { mutableStateOf("") }
+                Column {
+                    IbanEntry(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text("IBAN *") },
+                    )
+                    TextField(
+                        value = "",
+                        onValueChange = {},
+                        modifier = Modifier.testTag("away"),
+                        label = { Text("Away") },
+                    )
+                }
+            }
+        }
+
+        onNodeWithTag("iban").performClick()
+        onNodeWithTag("away").performClick()
+        onNodeWithText("IBAN needed").assertIsDisplayed()
+
+        onNodeWithTag("iban").performTextInput("IR")
+        onNodeWithTag("away").performClick()
+        onNodeWithText(IbanMask.PATTERN).assertIsDisplayed()
+
+        onNodeWithTag("iban").performTextReplacement("ir820540102680020817909002")
+        onNodeWithTag("away").performClick()
+        onAllNodesWithText("IBAN needed").assertCountEquals(0)
+        onAllNodesWithText(IbanMask.PATTERN).assertCountEquals(0)
+    }
+
+    @Test
+    fun ibanEntryShowsTheSubmitError() = runComposeUiTest {
+        setContent {
+            WithTestOwners {
+                IbanEntry(
+                    value = "",
+                    onValueChange = {},
+                    label = { Text("IBAN *") },
+                    error = "Enter a supported IBAN.",
+                )
+            }
+        }
+
+        onNodeWithText("Enter a supported IBAN.").assertIsDisplayed()
+        onAllNodesWithText("IBAN needed").assertCountEquals(0)
     }
 
     @Test
