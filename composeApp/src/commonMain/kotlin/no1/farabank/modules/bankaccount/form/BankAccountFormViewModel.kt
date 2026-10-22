@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.stateIn
 import no1.farabank.Config.FLOW_SUB_TIMEOUT
 import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.api.model.CurrencyPublicPortable
+import no1.farabank.controls.BalanceMask
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
 import no1.farabank.modules.currency.CurrencyContract
 import no1.farabank.primitives.Iban
@@ -35,6 +36,9 @@ class BankAccountFormViewModel(
 	val ibanValue = mutableStateOf("")
 	val ibanError = mutableStateOf("")
 
+	val balanceValue = mutableStateOf("")
+	val balanceError = mutableStateOf("")
+
 	val nameValue = mutableStateOf("")
 	val customerIdValue = mutableStateOf("")
 	val commentValue = mutableStateOf("")
@@ -50,6 +54,13 @@ class BankAccountFormViewModel(
 
 	fun setIban(value: String) {
 		ibanValue.value = value
+	}
+
+	fun setBalance(value: String) {
+		balanceValue.value = value
+		if (BalanceMask.parse(value) != null) {
+			balanceError.value = ""
+		}
 	}
 
 	fun setName(value: String) {
@@ -76,6 +87,13 @@ class BankAccountFormViewModel(
 			anyError = true;
 		} else {
 			currencyError.value = ""
+		}
+
+		if (BalanceMask.parse(balanceValue.value) == null) {
+			balanceError.value = "Please enter a balance"
+			anyError = true;
+		} else {
+			balanceError.value = ""
 		}
 
 		val iban = Iban.tryParse(ibanValue.value)

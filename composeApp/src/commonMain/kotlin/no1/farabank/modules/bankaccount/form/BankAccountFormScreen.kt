@@ -34,9 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import no1.farabank.controls.BalanceEntry
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.label_balance
 import no1.farabank.generated.resources.label_comment
 import no1.farabank.generated.resources.label_customer_id
 import no1.farabank.generated.resources.label_iban
@@ -116,6 +118,12 @@ fun BankAccountFormScreen() {
 						onValueChange = vm::setComment,
 						label = { Text(stringResource(Res.string.label_comment)) },
 						modifier = Modifier.fillMaxWidth().testTag("comment"),
+					)
+					BalanceEntry(
+						value = vm.balanceValue.value,
+						onValueChange = vm::setBalance,
+						label = { Text(stringResource(Res.string.label_balance)) },
+						error = vm.balanceError.value,
 					)
 				}
 			}

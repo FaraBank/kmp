@@ -9,6 +9,7 @@
     <string name="optional_details">Optional details</string>
     <string name="label_bank">Bank</string>
     <string name="label_currency">Currency</string>
+    <string name="label_balance">Balance *</string>
     <string name="label_iban">IBAN *</string>
     <string name="iban_needed">IBAN needed</string>
     <string name="choose_bank">Choose a bank</string>

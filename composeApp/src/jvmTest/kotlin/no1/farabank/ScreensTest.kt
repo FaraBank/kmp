@@ -100,6 +100,7 @@ class ScreensTest {
 
         onNodeWithText("Bank").assertIsDisplayed()
         onNodeWithText("Currency").assertIsDisplayed()
+        onNodeWithText("Balance *").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
         onNodeWithText("Optional details").assertIsDisplayed()
         onAllNodesWithText("Name").assertCountEquals(0)
@@ -129,6 +130,22 @@ class ScreensTest {
         onNodeWithTag("account-name").assertTextEquals("Name", "Salary")
         onNodeWithTag("customer-id").assertTextEquals("Customer ID", "C-1")
         onNodeWithTag("comment").assertTextEquals("Comment", "Rent")
+    }
+
+    @Test
+    fun balanceEntryGroupsDigitsAndConvertsNonEnglishNumbers() = runComposeUiTest {
+        startKoin {
+            modules(module { viewModel { bankAccountFormViewModel() } })
+        }
+        setContent {
+            WithTestOwners {
+                BankAccountFormScreen()
+            }
+        }
+
+        onNodeWithTag("balance").performTextInput("۱۲۳۴٫۵")
+
+        onNodeWithTag("balance").assertTextEquals("Balance *", "1,234.5")
     }
 
     @Test

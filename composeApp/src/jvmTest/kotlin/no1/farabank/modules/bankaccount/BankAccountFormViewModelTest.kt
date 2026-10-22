@@ -90,4 +90,19 @@ class BankAccountFormViewModelTest {
         assertEquals("C-1", viewModel.customerIdValue.value)
         assertEquals("Rent", viewModel.commentValue.value)
     }
+
+    @Test
+    fun submitRequiresABalance() {
+        val viewModel = BankAccountFormViewModel(FakeBankEnterpriseContract(), FakeCurrencyContract())
+
+        viewModel.submit()
+
+        assertEquals("Please enter a balance", viewModel.balanceError.value)
+
+        viewModel.setBalance("1,234.50")
+        viewModel.submit()
+
+        assertEquals("1,234.50", viewModel.balanceValue.value)
+        assertEquals("", viewModel.balanceError.value)
+    }
 }
