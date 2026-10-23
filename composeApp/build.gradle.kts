@@ -238,7 +238,7 @@ compose.resources {
 }
 
 tasks.withType<KotlinCompilationTask<*>>().configureEach {
-	dependsOn(tasks.named("generateOpenapi"))
+	dependsOn("generateOpenapi")
 }
 
 tasks.matching { it.name.contains("prepareAndroid") && it.name.contains("ArtProfile") }.configureEach {

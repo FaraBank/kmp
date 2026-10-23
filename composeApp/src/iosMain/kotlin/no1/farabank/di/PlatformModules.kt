@@ -1,6 +1,6 @@
 package no1.farabank.di
 
-import no1.farabank.modules.auth.IosAuthenticationService
+import no1.farabank.modules.authenticate.IosAuthenticationService
 import no1.farabank.modules.authentication.AuthenticationContract
 import org.koin.core.module.Module
 import org.koin.dsl.module

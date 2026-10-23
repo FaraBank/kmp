@@ -1,13 +1,7 @@
 package no1.farabank.di
 
 import no1.farabank.modules.bankenterprise.BankEnterpriseService
-import no1.farabank.data.BankAccountRepo
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
-import no1.farabank.data.InMemoryMuseumStorage
-import no1.farabank.data.KtorMuseumApi
-import no1.farabank.data.MuseumApi
-import no1.farabank.data.MuseumRepository
-import no1.farabank.data.MuseumStorage
 import no1.farabank.database.Database
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.vm.AppViewModel
@@ -16,6 +10,8 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import no1.farabank.modules.bankaccount.BankAccountContract
+import no1.farabank.modules.bankaccount.BankAccountService
 import no1.farabank.modules.currency.CurrencyContract
 import no1.farabank.modules.currency.CurrencyService
 import org.koin.core.context.startKoin
@@ -34,21 +30,15 @@ val commonModule: Module = module {
 		}
 	}
 
-	single<MuseumApi> { KtorMuseumApi(get()) }
-	single<MuseumStorage> { InMemoryMuseumStorage() }
-	single {
-		MuseumRepository(get(), get()).apply {
-			initialize()
-		}
-	}
-
 	single<Database> { createDatabase(get<DatabaseDriverFactory>()) }
 	single { get<Database>().bankAccountQueries }
 	single { get<Database>().bankEnterpriseQueries }
 	single { get<Database>().currencyQueries }
-	single { BankAccountRepo(get()) }
+
 	single<BankEnterpriseContract> { BankEnterpriseService(get(), get()) }
 	single<CurrencyContract> { CurrencyService(get(), get()) }
+	single<BankAccountContract> { BankAccountService() }
+
 	viewModel { AppViewModel(get()) }
 	viewModel { BankAccountFormViewModel(get(), get(), get(), get()) }
 }
