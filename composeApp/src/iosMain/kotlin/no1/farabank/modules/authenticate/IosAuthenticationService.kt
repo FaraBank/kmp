@@ -2,6 +2,7 @@ package no1.farabank.modules.authenticate
 
 import cocoapods.AppAuth.OIDAuthState
 import cocoapods.AppAuth.OIDErrorCodeOAuthTokenInvalidGrant
+import cocoapods.AppAuth.OIDExternalUserAgentSessionProtocol
 import cocoapods.AppAuth.OIDOAuthTokenErrorDomain
 import cocoapods.AppAuth.OIDAuthorizationRequest
 import cocoapods.AppAuth.OIDAuthorizationResponse
@@ -48,6 +49,26 @@ import kotlin.coroutines.resumeWithException
 
 const val AUTH_STATE_KEY: String = "AUTH_STATE"
 const val USER_DETAILS_KEY: String = "USER_DETAILS"
+
+// AppAuth keeps only a weak reference to the in-flight session. Without this,
+// ASWebAuthenticationSession can dismiss after login and drop the callback.
+@OptIn(ExperimentalForeignApi::class)
+private var currentAuthorizationFlow: OIDExternalUserAgentSessionProtocol? = null
+
+/**
+ * iOS delivers farabank:// redirects here when they are not consumed by the
+ * authentication session. Returns true when [url] belonged to the pending login.
+ */
+@OptIn(ExperimentalForeignApi::class)
+fun resumeAuthorizationFlow(url: NSURL): Boolean {
+	println("IOS_LOGIN: redirect ${url.absoluteString}")
+	val flow = currentAuthorizationFlow ?: return false
+	val resumed = flow.resumeExternalUserAgentFlowWithURL(url)
+	if (resumed) {
+		currentAuthorizationFlow = null
+	}
+	return resumed
+}
 
 @OptIn(ExperimentalForeignApi::class)
 class IosAuthenticationService(
@@ -129,10 +150,22 @@ class IosAuthenticationService(
 			additionalParameters = null,
 		)
 
-		OIDAuthState.authStateByPresentingAuthorizationRequest(
+		var completed = false
+		continuation.invokeOnCancellation {
+			scope.launch {
+				if (completed) return@launch
+				val pending = currentAuthorizationFlow
+				currentAuthorizationFlow = null
+				pending?.cancel()
+			}
+		}
+
+		val flow = OIDAuthState.authStateByPresentingAuthorizationRequest(
 			request,
 			presentingViewController = viewController,
 		) { state, error ->
+			completed = true
+			currentAuthorizationFlow = null
 			println("IOS_LOGIN: 05")
 			if (!continuation.isActive) {
 				return@authStateByPresentingAuthorizationRequest
@@ -144,6 +177,9 @@ class IosAuthenticationService(
 
 			println("IOS_LOGIN: 06")
 			finishLogin(state, callback, continuation)
+		}
+		if (!completed) {
+			currentAuthorizationFlow = flow
 		}
 	}
 
