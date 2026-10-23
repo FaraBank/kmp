@@ -60,10 +60,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun BankAccountFormScreen(onAccountPersisted: () -> Unit = {}) {
+fun BankAccountFormScreen(
+	onAccountPersisted: () -> Unit = {},
+	onServerPersistFailed: (String) -> Unit = {},
+) {
 	val vm: BankAccountFormViewModel = koinViewModel()
 	LaunchedEffect(vm.accountPersisted.value) {
 		if (vm.accountPersisted.value) {
+			vm.toastMessage.value?.let(onServerPersistFailed)
 			onAccountPersisted()
 		}
 	}

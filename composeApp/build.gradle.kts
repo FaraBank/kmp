@@ -22,6 +22,10 @@ plugins {
 }
 
 kotlin {
+	compilerOptions {
+		freeCompilerArgs.add("-Xexpect-actual-classes")
+	}
+
 	android {
 		namespace = "no1.farabank.commons"
 		compileSdk = 37
@@ -30,10 +34,8 @@ kotlin {
 		androidResources {
 			enable = true
 		}
-
 		compilerOptions {
 			jvmTarget.set(JvmTarget.JVM_21)
-			freeCompilerArgs.add("-Xexpect-actual-classes")
 		}
 	}
 

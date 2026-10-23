@@ -18,6 +18,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
@@ -43,6 +45,7 @@ fun AppScaffold(
 	onNavigateBack: () -> Unit,
 	paths: List<NavigationPaths>,
 	onNavigate: (NavigationPaths) -> Unit,
+	snackbarHostState: SnackbarHostState,
 	content: @Composable (PaddingValues) -> Unit,
 ) {
 	val drawerItems = paths.filter { it.drawerSupport }.sortedBy { it.drawerIndex }
@@ -91,6 +94,7 @@ fun AppScaffold(
 					}
 				}
 			},
+			snackbarHost = { SnackbarHost(snackbarHostState) },
 			content = content,
 		)
 	}

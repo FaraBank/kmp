@@ -6,7 +6,7 @@ import no1.farabank.modules.bankaccount.BankAccountContract
 class FakeBankAccountContract : BankAccountContract {
     val persisted = mutableListOf<BankAccountPublicPortable>()
 
-    override fun persist(account: BankAccountPublicPortable) {
+    override fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) {
         persisted += account
     }
 }

@@ -31,7 +31,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -110,21 +109,6 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitRequiresABalance() {
-        val viewModel = viewModel()
-
-        viewModel.submit()
-
-        assertEquals("Please enter a balance", viewModel.balanceError.value)
-
-        viewModel.setBalance("1,234.50")
-        viewModel.submit()
-
-        assertEquals("1,234.50", viewModel.balanceValue.value)
-        assertEquals("", viewModel.balanceError.value)
-    }
-
-    @Test
     fun submitPersistsTheAccountAfterASuccessfulPost() = runTest {
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
@@ -135,7 +119,9 @@ class BankAccountFormViewModelTest {
             iban = "IR820540102680020817909002",
             customerID = "C-1",
         )
+        var persistedBeforePost = false
         val engine = MockEngine {
+            persistedBeforePost = accounts.persisted.isNotEmpty()
             respond(
                 content = """
                     {
@@ -153,11 +139,19 @@ class BankAccountFormViewModelTest {
         val viewModel = filledViewModel(accounts, authentication(engine))
 
         viewModel.submit()
-        awaitSubmit(viewModel, accounts)
+        awaitSubmit(viewModel)
 
-        assertEquals(listOf(saved), accounts.persisted)
-        assertEquals(saved, viewModel.bankAccountValue.value)
+        assertTrue(persistedBeforePost)
+        assertEquals("IRR", accounts.persisted.first().currency)
+        assertEquals("Salary", accounts.persisted.first().name)
+        assertEquals("IR820540102680020817909002", accounts.persisted.first().iban)
+        assertEquals("C-1", accounts.persisted.first().customerID)
+        assertEquals(true, accounts.persisted.first().syncForced)
+        assertEquals(saved.globalID, accounts.persisted.last().globalID)
+        assertEquals(false, accounts.persisted.last().syncForced)
+        assertEquals(saved.globalID, viewModel.bankAccountValue.value?.globalID)
         assertTrue(viewModel.accountPersisted.value)
+        assertNull(viewModel.toastMessage.value)
         assertNull(viewModel.submitError.value)
         engine.close()
     }
@@ -176,11 +170,11 @@ class BankAccountFormViewModelTest {
         val viewModel = filledViewModel(accounts, authentication(engine))
 
         viewModel.submit()
-        awaitSubmit(viewModel, accounts)
+        awaitSubmit(viewModel)
 
-        assertEquals("Bank account request was rejected", viewModel.submitError.value)
-        assertFalse(viewModel.accountPersisted.value)
-        assertEquals(emptyList(), accounts.persisted)
+        assertEquals("Bank account request was rejected", viewModel.toastMessage.value)
+        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
         engine.close()
     }
 
@@ -198,11 +192,11 @@ class BankAccountFormViewModelTest {
         val viewModel = filledViewModel(accounts, authentication(engine))
 
         viewModel.submit()
-        awaitSubmit(viewModel, accounts)
+        awaitSubmit(viewModel)
 
-        assertEquals("Bank account request failed (500)", viewModel.submitError.value)
-        assertFalse(viewModel.accountPersisted.value)
-        assertEquals(emptyList(), accounts.persisted)
+        assertEquals("Bank account request was rejected with unknown reason", viewModel.toastMessage.value)
+        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
         engine.close()
     }
 
@@ -213,20 +207,18 @@ class BankAccountFormViewModelTest {
 
         viewModel.submit()
 
-        assertEquals("runAuthenticated is not used in this test", viewModel.submitError.value)
-        assertEquals(emptyList(), accounts.persisted)
+        assertEquals("runAuthenticated is not used in this test", viewModel.toastMessage.value)
+        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
     }
 
     private fun TestScope.useMainDispatcher() {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
     }
 
-    private fun TestScope.awaitSubmit(
-        viewModel: BankAccountFormViewModel,
-        accounts: FakeBankAccountContract,
-    ) {
+    private fun TestScope.awaitSubmit(viewModel: BankAccountFormViewModel) {
         val deadline = System.nanoTime() + 2_000_000_000L
-        while (accounts.persisted.isEmpty() && viewModel.submitError.value == null && System.nanoTime() < deadline) {
+        while (!viewModel.accountPersisted.value && System.nanoTime() < deadline) {
             advanceUntilIdle()
             Thread.sleep(20)
         }

@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +33,7 @@ import no1.farabank.scaffold.AppScaffold
 import no1.farabank.vm.AppViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun App() {
@@ -48,12 +52,19 @@ fun App() {
                 val signedIn = path is NavigationPaths.Dashboard || path is NavigationPaths.BankAccountForm
                 val title = stringResource(path.title)
                 val navigate: (NavigationPaths) -> Unit = { target ->
+                    val from = path
                     navController.navigate(target) {
-                        popUpTo(target) { inclusive = false }
+                        if (from.backable()) {
+                            popUpTo(target) { inclusive = false }
+                        } else {
+                            popUpTo(from) { inclusive = true }
+                        }
                         launchSingleTop = true
                     }
                 }
                 val paths = if (signedIn) NavigationPaths.entries else emptyList()
+                val snackbarHostState = remember { SnackbarHostState() }
+                val scope = rememberCoroutineScope()
 
                 AppScaffold(
                     title = title,
@@ -62,6 +73,7 @@ fun App() {
                     onNavigateBack = { navController.popBackStack() },
                     paths = paths,
                     onNavigate = navigate,
+                    snackbarHostState = snackbarHostState,
                 ) { padding ->
                     NavHost(
                         navController = navController,
@@ -79,15 +91,11 @@ fun App() {
                         }
                         composable<NavigationPaths.BankAccountForm> {
                             BankAccountFormScreen(
+                                onServerPersistFailed = { message ->
+                                    scope.launch { snackbarHostState.showSnackbar(message) }
+                                },
                                 onAccountPersisted = {
-                                    val removed = navController.popBackStack<NavigationPaths.BankAccountForm>(
-                                        inclusive = true,
-                                    )
-                                    if (!removed) {
-                                        navController.navigate(NavigationPaths.Dashboard) {
-                                            popUpTo(0)
-                                        }
-                                    }
+                                    navigate(NavigationPaths.Dashboard)
                                 },
                             )
                         }

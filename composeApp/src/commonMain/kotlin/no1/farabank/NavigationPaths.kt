@@ -26,6 +26,8 @@ sealed class NavigationPaths {
     @Transient open val tabIndex: Int = 0
     @Transient open val tabSupport: Boolean = false
 
+    open fun backable(): Boolean = true
+
     companion object {
         val entries: List<NavigationPaths>
             get() = listOf(
@@ -70,5 +72,7 @@ sealed class NavigationPaths {
         override val tabIcon: ImageVector = Icons.Filled.AccountBalance
         override val tabIndex: Int = 1
         override val tabSupport: Boolean = true
+
+        override fun backable(): Boolean = false
     }
 }

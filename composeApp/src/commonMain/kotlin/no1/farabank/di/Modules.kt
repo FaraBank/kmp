@@ -38,7 +38,7 @@ val commonModule: Module = module {
 
 	single<BankEnterpriseContract> { BankEnterpriseService(get(), get()) }
 	single<CurrencyContract> { CurrencyService(get(), get()) }
-	single<BankAccountContract> { BankAccountService() }
+	single<BankAccountContract> { BankAccountService(get()) }
 
 	viewModel { AppViewModel(get()) }
 	viewModel { DashboardViewModel(get()) }
