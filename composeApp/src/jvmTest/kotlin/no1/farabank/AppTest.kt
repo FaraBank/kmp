@@ -2,6 +2,10 @@ package no1.farabank
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -11,6 +15,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
+import no1.farabank.modules.dashboard.DashboardViewModel
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.FakeBankAccountContract
 import no1.farabank.testing.FakeBankEnterpriseContract
@@ -56,7 +61,7 @@ class AppTest {
     }
 
     @Test
-    fun authenticatedSessionShowsTheHomeScreen() = runComposeUiTest {
+    fun authenticatedSessionShowsTheDashboard() = runComposeUiTest {
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         setContent {
             WithTestOwners {
@@ -65,11 +70,14 @@ class AppTest {
         }
         waitForIdle()
 
-        onNodeWithText("Bank").assertIsDisplayed()
+        onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
+        onAllNodesWithText("Add bank account").onFirst().assertIsDisplayed()
+        onNodeWithTag("open-drawer").assertIsDisplayed()
+        onAllNodesWithText("Submit").assertCountEquals(0)
     }
 
     @Test
-    fun loginNavigatesToTheHomeScreen() = runComposeUiTest {
+    fun loginNavigatesToTheDashboard() = runComposeUiTest {
         startApp(FakeAuthentication())
         setContent {
             WithTestOwners {
@@ -81,7 +89,46 @@ class AppTest {
         onNodeWithText("Login or Register").performClick()
         waitForIdle()
 
-        onNodeWithText("Bank").assertIsDisplayed()
+        onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
+        onAllNodesWithText("Add bank account").onFirst().assertIsDisplayed()
+        onNodeWithTag("open-drawer").assertIsDisplayed()
+    }
+
+    @Test
+    fun addBankAccountOpensTheForm() = runComposeUiTest {
+        startApp(FakeAuthentication(initialState = authenticatedSession()))
+        setContent {
+            WithTestOwners {
+                App()
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag("add-bank-account").performClick()
+        waitForIdle()
+
+        onNodeWithText("Submit").assertIsDisplayed()
+        onNodeWithTag("navigate-back").assertIsDisplayed()
+        onNodeWithTag("scaffold-title").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromTheFormReturnsToTheDashboard() = runComposeUiTest {
+        startApp(FakeAuthentication(initialState = authenticatedSession()))
+        setContent {
+            WithTestOwners {
+                App()
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag("add-bank-account").performClick()
+        waitForIdle()
+        onNodeWithTag("navigate-back").performClick()
+        waitForIdle()
+
+        onNodeWithTag("add-bank-account").assertIsDisplayed()
+        onAllNodesWithText("Submit").assertCountEquals(0)
     }
 
     private fun startApp(auth: FakeAuthentication) {
@@ -89,6 +136,7 @@ class AppTest {
             modules(
                 module {
                     viewModel { AppViewModel(auth) }
+                    viewModel { DashboardViewModel(auth) }
                     viewModel {
                         BankAccountFormViewModel(
                             FakeBankAccountContract(),

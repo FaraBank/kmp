@@ -10,17 +10,25 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticateScreen
 import no1.farabank.modules.authentication.LoadingScreen
+import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
+import no1.farabank.modules.dashboard.DashboardScreen
+import no1.farabank.scaffold.AppScaffold
 import no1.farabank.vm.AppViewModel
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -34,40 +42,91 @@ fun App() {
         LocalizedContent {
             Surface(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(5.dp)) {
                 val navController: NavHostController = rememberNavController()
-                NavHost(navController = navController, startDestination = NavigationPaths.Preparing) {
-                    composable<NavigationPaths.Preparing> {
-                        LoadingScreen()
-                    }
-                    composable<NavigationPaths.Authenticate> {
-                        AuthenticateScreen(viewModel)
-                    }
-                    composable<NavigationPaths.Home> {
-                        HomeScreen(viewModel)
+                val currentEntry by navController.currentBackStackEntryAsState()
+                val destination = currentEntry?.destination
+                val path = destination.navigationPath()
+                val signedIn = path is NavigationPaths.Dashboard || path is NavigationPaths.BankAccountForm
+                val title = stringResource(path.title)
+                val navigate: (NavigationPaths) -> Unit = { target ->
+                    navController.navigate(target) {
+                        popUpTo(target) { inclusive = false }
+                        launchSingleTop = true
                     }
                 }
+                val paths = if (signedIn) NavigationPaths.entries else emptyList()
 
-                LaunchedEffect(state.value) {
-                    when (state.value) {
-                        is SessionState.Unauthenticated -> {
-                            navController.navigate(NavigationPaths.Authenticate) {
-                                popUpTo(0)
-                            }
+                AppScaffold(
+                    title = title,
+                    current = path,
+                    canNavigateBack = signedIn && navController.previousBackStackEntry != null,
+                    onNavigateBack = { navController.popBackStack() },
+                    paths = paths,
+                    onNavigate = navigate,
+                ) { padding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = NavigationPaths.Preparing,
+                        modifier = Modifier.padding(padding).fillMaxSize(),
+                    ) {
+                        composable<NavigationPaths.Preparing> {
+                            LoadingScreen()
                         }
-
-                        is SessionState.Authenticated -> {
-                            navController.navigate(NavigationPaths.Home) {
-                                popUpTo(0)
-                            }
+                        composable<NavigationPaths.Authenticate> {
+                            AuthenticateScreen(viewModel)
                         }
+                        composable<NavigationPaths.Dashboard> {
+                            DashboardScreen(onNavigate = navigate)
+                        }
+                        composable<NavigationPaths.BankAccountForm> {
+                            BankAccountFormScreen(
+                                onAccountPersisted = {
+                                    val removed = navController.popBackStack<NavigationPaths.BankAccountForm>(
+                                        inclusive = true,
+                                    )
+                                    if (!removed) {
+                                        navController.navigate(NavigationPaths.Dashboard) {
+                                            popUpTo(0)
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
 
-                        else -> {
-                            navController.navigate(NavigationPaths.Preparing) {
-                                popUpTo(0)
+                    LaunchedEffect(state.value) {
+                        when (state.value) {
+                            is SessionState.Unauthenticated -> {
+                                navController.navigate(NavigationPaths.Authenticate) {
+                                    popUpTo(0)
+                                }
+                            }
+
+                            is SessionState.Authenticated -> {
+                                navController.navigate(NavigationPaths.Dashboard) {
+                                    popUpTo(0)
+                                }
+                            }
+
+                            else -> {
+                                navController.navigate(NavigationPaths.Preparing) {
+                                    popUpTo(0)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private fun NavDestination?.navigationPath(): NavigationPaths {
+    val destination = this ?: return NavigationPaths.Preparing
+    return when {
+        destination.hasRoute<NavigationPaths.Preparing>() -> NavigationPaths.Preparing
+        destination.hasRoute<NavigationPaths.Authenticate>() -> NavigationPaths.Authenticate
+        destination.hasRoute<NavigationPaths.Dashboard>() -> NavigationPaths.Dashboard
+        destination.hasRoute<NavigationPaths.BankAccountForm>() -> NavigationPaths.BankAccountForm
+        else -> NavigationPaths.Preparing
     }
 }

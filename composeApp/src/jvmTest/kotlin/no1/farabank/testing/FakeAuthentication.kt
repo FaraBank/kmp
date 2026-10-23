@@ -8,6 +8,7 @@ import no1.farabank.modules.authentication.AuthenticationContract
 class FakeAuthentication(
     initialState: SessionState = SessionState.Unauthenticated,
     private val loggedInState: SessionState = authenticatedSession(),
+    private val clientConfiguration: ClientConfiguration? = null,
 ) : AuthenticationContract {
     var session: SessionState = initialState
     var loginCount: Int = 0
@@ -23,7 +24,10 @@ class FakeAuthentication(
 
     override suspend fun <T> runAuthenticated(
         action: suspend (client: ClientConfiguration) -> T,
-    ): T = error("runAuthenticated is not used in this test")
+    ): T {
+        val configuration = clientConfiguration ?: error("runAuthenticated is not used in this test")
+        return action(configuration)
+    }
 
     override fun logout() {
         logoutCount += 1

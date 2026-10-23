@@ -48,6 +48,7 @@ import no1.farabank.generated.resources.no_matching_banks
 import no1.farabank.generated.resources.retry
 import no1.farabank.generated.resources.search_banks
 import no1.farabank.generated.resources.unnamed_bank
+import no1.farabank.utility.isUseful
 import org.jetbrains.compose.resources.stringResource
 import io.ktor.http.encodeURLParameter
 
@@ -62,6 +63,7 @@ fun BankEnterprisePicker(
 	onOpen: () -> Unit,
 	onSelect: (BankEnterprisePublicPortable) -> Unit,
 	modifier: Modifier = Modifier,
+	error: String? = null,
 ) {
 	var open by remember { mutableStateOf(false) }
 	var query by remember { mutableStateOf("") }
@@ -81,6 +83,10 @@ fun BankEnterprisePicker(
 			onValueChange = {},
 			readOnly = true,
 			label = { Text(stringResource(Res.string.label_bank)) },
+			supportingText = if (error.isNullOrEmpty()) null else {
+				{ Text(error) }
+			},
+			isError = error.isUseful(),
 			modifier = Modifier.fillMaxWidth(),
 		)
 		Box(

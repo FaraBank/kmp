@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -23,9 +22,11 @@ import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,8 +60,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun BankAccountFormScreen() {
+fun BankAccountFormScreen(onAccountPersisted: () -> Unit = {}) {
 	val vm: BankAccountFormViewModel = koinViewModel()
+	LaunchedEffect(vm.accountPersisted.value) {
+		if (vm.accountPersisted.value) {
+			onAccountPersisted()
+		}
+	}
 	val bankEnterprises = vm.bankEnterprises.collectAsState()
 	val currencies = vm.currencies.collectAsState()
 	var open by remember { mutableStateOf(false) }
@@ -79,6 +85,7 @@ fun BankAccountFormScreen() {
 			failed = false,
 			onOpen = {},
 			onSelect = vm::selectBankEnterprise,
+			error = vm.bankEnterpriseError.value,
 		)
 		IbanEntry(
 			value = vm.ibanValue.value,
@@ -158,7 +165,14 @@ fun BankAccountFormScreen() {
 				}
 			}
 		}
-		Button(onClick = { vm.submit() }) {
+		vm.submitError.value?.let { message ->
+			Text(
+				text = message,
+				color = MaterialTheme.colorScheme.error,
+				modifier = Modifier.fillMaxWidth().testTag("submit-error"),
+			)
+		}
+		Button(onClick = { vm.submit() }, enabled = vm.submitEnabled.value) {
 			Text("Submit")
 		}
 	}

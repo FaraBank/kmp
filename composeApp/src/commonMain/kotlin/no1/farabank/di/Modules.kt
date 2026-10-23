@@ -4,6 +4,7 @@ import no1.farabank.modules.bankenterprise.BankEnterpriseService
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
 import no1.farabank.database.Database
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
+import no1.farabank.modules.dashboard.DashboardViewModel
 import no1.farabank.vm.AppViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -40,6 +41,7 @@ val commonModule: Module = module {
 	single<BankAccountContract> { BankAccountService() }
 
 	viewModel { AppViewModel(get()) }
+	viewModel { DashboardViewModel(get()) }
 	viewModel { BankAccountFormViewModel(get(), get(), get(), get()) }
 }
 

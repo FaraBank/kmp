@@ -1,0 +1,129 @@
+package no1.farabank.scaffold
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import no1.farabank.NavigationPaths
+import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.close_drawer
+import no1.farabank.generated.resources.navigate_back
+import no1.farabank.generated.resources.open_drawer
+import org.jetbrains.compose.resources.stringResource
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppScaffold(
+	title: String,
+	current: NavigationPaths,
+	canNavigateBack: Boolean,
+	onNavigateBack: () -> Unit,
+	paths: List<NavigationPaths>,
+	onNavigate: (NavigationPaths) -> Unit,
+	content: @Composable (PaddingValues) -> Unit,
+) {
+	val drawerItems = paths.filter { it.drawerSupport }.sortedBy { it.drawerIndex }
+	val tabs = paths.filter { it.tabSupport }.sortedBy { it.tabIndex }
+	val drawerState = rememberDrawerState(DrawerValue.Closed)
+	val scope = rememberCoroutineScope()
+	val openDrawer: () -> Unit = {
+		scope.launch { drawerState.open() }
+	}
+	val selectDrawerItem: (NavigationPaths) -> Unit = { path ->
+		scope.launch { drawerState.close() }
+		onNavigate(path)
+	}
+	val scaffold = @Composable {
+		Scaffold(
+			topBar = {
+				TopAppBar(
+					title = { Text(title, modifier = Modifier.testTag("scaffold-title")) },
+					navigationIcon = {
+						when {
+							canNavigateBack -> {
+								IconButton(onClick = onNavigateBack, modifier = Modifier.testTag("navigate-back")) {
+									Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.navigate_back))
+								}
+							}
+							drawerItems.isNotEmpty() -> {
+								IconButton(onClick = openDrawer, modifier = Modifier.testTag("open-drawer")) {
+									Icon(Icons.Filled.Menu, contentDescription = stringResource(Res.string.open_drawer))
+								}
+							}
+						}
+					},
+				)
+			},
+			bottomBar = {
+				if (tabs.isNotEmpty()) {
+					NavigationBar {
+						tabs.forEach { tab ->
+							NavigationBarItem(
+								selected = tab == current,
+								onClick = { onNavigate(tab) },
+								icon = { Icon(tab.tabIcon, contentDescription = null) },
+								label = { Text(stringResource(tab.tabLabel)) },
+							)
+						}
+					}
+				}
+			},
+			content = content,
+		)
+	}
+
+	if (drawerItems.isEmpty()) {
+		scaffold()
+		return
+	}
+
+	ModalNavigationDrawer(
+		drawerState = drawerState,
+		gesturesEnabled = !canNavigateBack,
+		drawerContent = {
+			ModalDrawerSheet {
+				Spacer(Modifier.height(12.dp))
+				NavigationDrawerItem(
+					label = { Text(stringResource(Res.string.close_drawer)) },
+					selected = false,
+					onClick = { scope.launch { drawerState.close() } },
+					icon = { Icon(Icons.Filled.Close, contentDescription = null) },
+					modifier = Modifier.padding(horizontal = 12.dp),
+				)
+				drawerItems.forEach { path ->
+					NavigationDrawerItem(
+						label = { Text(stringResource(path.drawerLabel)) },
+						selected = path == current,
+						onClick = { selectDrawerItem(path) },
+						icon = { Icon(path.drawerIcon, contentDescription = null) },
+						modifier = Modifier.padding(horizontal = 12.dp),
+					)
+				}
+			}
+		},
+		content = scaffold,
+	)
+}

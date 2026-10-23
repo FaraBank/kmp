@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
@@ -100,11 +102,22 @@ class ScreensTest {
             }
         }
 
-        onNodeWithText("Bank").assertIsDisplayed()
+        onNodeWithText("Bank *").assertIsDisplayed()
         onNodeWithText("Currency *").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
         onNodeWithText("Optional details").assertIsDisplayed()
         onAllNodesWithText("Name").assertCountEquals(0)
+
+        onNodeWithText("Submit").performClick()
+        onNodeWithText("Please select a bank enterprise").assertIsDisplayed()
+
+        onNodeWithTag("bank-enterprise").performClick()
+        waitForIdle()
+        onNodeWithText("Mellat").performClick()
+        waitForIdle()
+
+        onAllNodesWithText("Please select a bank enterprise").assertCountEquals(0)
+        onNodeWithText("Mellat").assertIsDisplayed()
     }
 
     @Test
