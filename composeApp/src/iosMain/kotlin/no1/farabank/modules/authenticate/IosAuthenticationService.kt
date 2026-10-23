@@ -61,7 +61,6 @@ private var currentAuthorizationFlow: OIDExternalUserAgentSessionProtocol? = nul
  */
 @OptIn(ExperimentalForeignApi::class)
 fun resumeAuthorizationFlow(url: NSURL): Boolean {
-	println("IOS_LOGIN: redirect ${url.absoluteString}")
 	val flow = currentAuthorizationFlow ?: return false
 	val resumed = flow.resumeExternalUserAgentFlowWithURL(url)
 	if (resumed) {
@@ -96,9 +95,7 @@ class IosAuthenticationService(
 	}
 
 	override suspend fun login(callback: (() -> Unit)?) {
-		println("IOS_LOGIN: 01")
 		suspendCancellableCoroutine { continuation ->
-			println("IOS_LOGIN: 02")
 			val issuer = NSURL.URLWithString(AUTH_REALM_URL) ?: run {
 				continuation.resumeWithException(IllegalArgumentException("Invalid Keycloak issuer"))
 				return@suspendCancellableCoroutine
@@ -113,7 +110,6 @@ class IosAuthenticationService(
 				issuer
 			) { configuration, error ->
 
-				println("IOS_LOGIN: 03")
 				if (configuration == null) {
 					continuation.resumeWithException(Exception("Keycloak discovery failed: $error"))
 					return@discoverServiceConfigurationForIssuer
@@ -135,7 +131,6 @@ class IosAuthenticationService(
 		continuation: CancellableContinuation<Unit>,
 		callback: (() -> Unit)?
 	) {
-		println("IOS_LOGIN: 04")
 		val request = OIDAuthorizationRequest(
 			configuration = configuration,
 			clientId = AUTH_CLIENT_ID,
@@ -166,7 +161,6 @@ class IosAuthenticationService(
 		) { state, error ->
 			completed = true
 			currentAuthorizationFlow = null
-			println("IOS_LOGIN: 05")
 			if (!continuation.isActive) {
 				return@authStateByPresentingAuthorizationRequest
 			}
@@ -175,7 +169,6 @@ class IosAuthenticationService(
 				return@authStateByPresentingAuthorizationRequest
 			}
 
-			println("IOS_LOGIN: 06")
 			finishLogin(state, callback, continuation)
 		}
 		if (!completed) {
@@ -206,7 +199,6 @@ class IosAuthenticationService(
 	}
 
 	private fun persistAuthState(state: OIDAuthState) {
-		println("IOS_LOGIN: 15")
 		val data = NSKeyedArchiver.archivedDataWithRootObject(rootObject = state)
 		NSUserDefaults.standardUserDefaults.setObject(value = data, forKey = AUTH_STATE_KEY)
 	}
@@ -286,11 +278,9 @@ class IosAuthenticationService(
 		callback: (() -> Unit)?,
 		continuation: CancellableContinuation<Unit>,
 	) {
-		println("IOS_LOGIN: 07")
 		persistAuthState(state)
 		scope.launch {
 			try {
-				println("IOS_LOGIN: 08")
 				val accessToken = awaitFreshAccessToken(state)
 				when (val user = CurrentPublicClient(authorizedClient(accessToken)).getV1PublicCurrentProfile(API_CLIENT_ID)) {
 					is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> {
@@ -321,9 +311,7 @@ class IosAuthenticationService(
 	private suspend fun awaitFreshAccessToken(state: OIDAuthState): String =
 		suspendCancellableCoroutine { continuation ->
 			try {
-				println("IOS_LOGIN: 08")
 				state.performActionWithFreshTokens { accessToken, _, error ->
-					println("IOS_LOGIN: 09")
 					if (error != null) {
 						val description = error.localizedDescription ?: "Token refresh failed"
 						if (continuation.isActive) {
@@ -335,22 +323,17 @@ class IosAuthenticationService(
 							}
 							continuation.resumeWithException(failure)
 						}
-						println("IOS_LOGIN: 10")
 						return@performActionWithFreshTokens
 					}
-					println("IOS_LOGIN: 11")
 					if (accessToken == null) {
-						println("IOS_LOGIN: 12")
 						println("Token refresh failed: Access token is null")
 						if (continuation.isActive) {
-							println("IOS_LOGIN: 13")
 							continuation.resumeWithException(IllegalStateException("Access token is null"))
 						}
 						return@performActionWithFreshTokens
 					}
 					// Persist before checking cancellation. Keycloak rotates refresh tokens, and dropping
 					// the replacement makes the next refresh reuse the old one ("Session not active").
-					println("IOS_LOGIN: 14")
 					persistAuthState(state)
 					if (continuation.isActive) {
 						continuation.resume(accessToken)
