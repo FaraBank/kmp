@@ -1,7 +1,6 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
@@ -252,22 +251,32 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 		"and" to mapOf(
 			"authClientId" to "KMP\$AND",
 			"apiClientId" to "KMP\$AND#1",
+			"authPostLoginUrl" to "farabank://oauth/callback",
+			"authPostLogoutUrl" to "farabank://oauth/logout",
 		),
 		"ios" to mapOf(
 			"authClientId" to "KMP\$IOS",
 			"apiClientId" to "KMP\$IOS#1",
+			"authPostLoginUrl" to "farabank://oauth/callback",
+			"authPostLogoutUrl" to "farabank://oauth/logout",
 		),
 		"web" to mapOf(
 			"authClientId" to "KMP\$WEB",
 			"apiClientId" to "KMP\$WEB#1",
+			"authPostLoginUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGIN_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGIN_URL environment variable is not defined.")),
+			"authPostLogoutUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGOUT_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGOUT_URL environment variable is not defined.")),
 		),
 		"win" to mapOf(
 			"authClientId" to "KMP\$WIN",
 			"apiClientId" to "KMP\$WIN#1",
+			"authPostLoginUrl" to "farabank://oauth/callback",
+			"authPostLogoutUrl" to "farabank://oauth/logout",
 		),
 		"mac" to mapOf(
 			"authClientId" to "KMP\$MAC",
 			"apiClientId" to "KMP\$MAC#1",
+			"authPostLoginUrl" to "farabank://oauth/callback",
+			"authPostLogoutUrl" to "farabank://oauth/logout",
 		),
 	),
 )
@@ -275,7 +284,6 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 val fbEnv = providers.environmentVariable("FB_ENV").orElse("dev")
 val authRealmUrl = providers.environmentVariable("FB_AUTH_REALM_URL")
 val apiUrl = providers.environmentVariable("FB_API_URL")
-val authCallbackUrl = providers.environmentVariable("FB_AUTH_CALLBACK").orElse("farabank://oauth/callback")
 
 val buildConfigFields = listOf(
 	"authClientId" to "AUTH_CLIENT_ID",
@@ -284,20 +292,17 @@ val buildConfigFields = listOf(
 
 fun writeBuildConfig(platformKey: String) {
 	val env = fbEnv.get()
-	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() }
-		?: error("FB_AUTH_REALM_URL environment variable is not defined.")
-	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() }
-		?: error("FB_API_URL environment variable is not defined.")
-	val callbackUrl = authCallbackUrl.get()
-	val settings = buildConfigEnvironments[env]?.get(platformKey)
-		?: error("FB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
+	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_REALM_URL environment variable is not defined.")
+	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_API_URL environment variable is not defined.")
+	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
 	val missing = buildConfigFields.map { it.first }.filter { settings[it].isNullOrEmpty() }
 	if (missing.isNotEmpty()) {
 		error("BuildConfig settings are missing for $platformKey: ${missing.joinToString()}.")
 	}
 	val constants = listOf(
 		"AUTH_REALM_URL" to authRealmUrl,
-		"AUTH_CALLBACK_URL" to callbackUrl,
+		"AUTH_POST_LOGIN_URL" to settings.getValue("authPostLoginUrl"),
+		"AUTH_POST_LOGOUT_URL" to settings.getValue("authPostLogoutUrl"),
 		"AUTH_CLIENT_ID" to settings.getValue("authClientId"),
 		"API_URL" to resolvedApiUrl,
 		"API_CLIENT_ID" to settings.getValue("apiClientId"),
@@ -349,7 +354,8 @@ kotlin.targets.all {
 			inputs.property("fbEnv", fbEnv)
 			inputs.property("authRealmUrl", authRealmUrl.orElse(""))
 			inputs.property("apiUrl", apiUrl.orElse(""))
-			inputs.property("authCallbackUrl", authCallbackUrl)
+			//inputs.property("authPostLoginUrl", authPostLoginUrl.orElse(""))
+			//inputs.property("authPostLogoutUrl", authPostLogoutUrl.orElse(""))
 			doFirst {
 				writeBuildConfig(platformKey)
 			}

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
-package no1.farabank.modules.auth
+package no1.farabank.modules.authenticate
 
 import no1.farabank.BuildConfig
 import no1.farabank.BuildConfig.API_URL
@@ -20,7 +20,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Uint8Array
-import org.khronos.webgl.get
 import org.w3c.dom.url.URLSearchParams
 import org.w3c.fetch.Response
 import kotlin.js.ExperimentalWasmJsInterop
@@ -37,11 +36,16 @@ external class TextEncoder : JsAny {
 
 external fun encodeURIComponent(uri: String): String
 
-private fun getRandomValues(array: Uint8Array): Unit = js("window.crypto.getRandomValues(array)")
-
 private fun digestSha256(data: Uint8Array): Promise<ArrayBuffer> = js("window.crypto.subtle.digest('SHA-256', data)")
 
-private fun btoa(binary: String): String = js("window.btoa(binary)")
+// 32 random bytes, base64url without padding: 43 characters, the PKCE minimum.
+private fun randomCodeVerifier(): String = js(
+	"(function(){var bytes=new Uint8Array(32);crypto.getRandomValues(bytes);var binary='';for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+\$/g,'');})()"
+)
+
+private fun bytesToBase64Url(bytes: Uint8Array): String = js(
+	"(function(bytes){var binary='';for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+\$/g,'');})(bytes)"
+)
 
 private fun fetchToken(endpoint: String, body: String): Promise<Response> =
 	js("window.fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })")
@@ -57,8 +61,13 @@ const val PKCE_VERIFIER_KEY = "oauth_code_verifier"
 private data class OAuthTokenResponse(
 	@SerialName("access_token") val accessToken: String,
 	@SerialName("refresh_token") val refreshToken: String? = null,
+	@SerialName("refresh_expires_in") val refreshTokenExpiresIn: Int? = null,
 	@SerialName("id_token") val idToken: String? = null,
-	@SerialName("expires_in") val expiresIn: Int = 0
+	@SerialName("expires_in") val expiresIn: Int = 0,
+	@SerialName("token_type") val tokenType: String = "",
+	@SerialName("not-before-policy") val notBeforePolicy: Int = 0,
+	@SerialName("session_state") val sessionState: String = "",
+	@SerialName("scope") val scope: String = "",
 )
 
 class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract {
@@ -77,7 +86,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 	override suspend fun login(callback: (() -> Unit)?) {
 
 		val state = Uuid.random().toString()
-		val codeVerifier = Uuid.random().toString()
+		val codeVerifier = randomCodeVerifier()
 		val codeChallenge = generateCodeChallenge(codeVerifier)
 
 		saveRequestState(state)
@@ -86,11 +95,11 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		val authorizationUrl =
 			"${BuildConfig.AUTH_REALM_URL}/protocol/openid-connect/auth" +
 				"?client_id=${BuildConfig.AUTH_CLIENT_ID}" +
-				"&redirect_uri=${encodeURIComponent(BuildConfig.AUTH_CALLBACK_URL)}" +
+				"&redirect_uri=${encodeURIComponent(BuildConfig.AUTH_POST_LOGIN_URL)}" +
 				"&response_type=code" +
 				"&scope=openid" +
 				"&state=$state" +
-				"&code_challenge=$codeChallenge" +
+				"&code_challenge=${encodeURIComponent(codeChallenge)}" +
 				"&code_challenge_method=S256"
 
 		window.location.href = authorizationUrl
@@ -171,20 +180,8 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 	@OptIn(ExperimentalWasmJsInterop::class)
 	private suspend fun generateCodeChallenge(codeVerifier: String): String {
 		val data = TextEncoder().encode(codeVerifier)
-		val hashPromise = digestSha256(data)
-		val hash = hashPromise.await()
-		val uint8Array = Uint8Array(hash)
-
-		var binary = ""
-		for (i in 0 until uint8Array.length) {
-			binary += uint8Array[i].toInt().toChar()
-		}
-
-		val base64 = btoa(binary)
-		return base64
-			.replace("+", "-")
-			.replace("/", "_")
-			.replace("=", "")
+		val hash = digestSha256(data).await()
+		return bytesToBase64Url(Uint8Array(hash))
 	}
 
 	@OptIn(ExperimentalWasmJsInterop::class)
@@ -208,7 +205,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		if (code != null) {
 			val stateParam = params.get("state")
 
-			val tokenEndpoint = "${BuildConfig.AUTH_REALM_URL}/protocol/openid-connect/token"
+			val tokenEndpoint = "${BuildConfig.AUTH_REALM_URL.trimEnd('/')}/protocol/openid-connect/token"
 
 			// The code_verifier must be the one generated during loginStart()
 			val codeVerifier = window.localStorage.getItem(PKCE_VERIFIER_KEY)
@@ -230,7 +227,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 				append("&code=")
 				append(encodeURIComponent(code))
 				append("&redirect_uri=")
-				append(encodeURIComponent(BuildConfig.AUTH_CALLBACK_URL))
+				append(encodeURIComponent(BuildConfig.AUTH_POST_LOGIN_URL))
 				append("&code_verifier=")
 				append(encodeURIComponent(codeVerifier))
 			}

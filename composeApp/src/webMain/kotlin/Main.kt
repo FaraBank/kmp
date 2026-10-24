@@ -18,7 +18,8 @@ import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.app_name
 import no1.farabank.generated.resources.authenticating
 import no1.farabank.generated.resources.layout_direction
-import no1.farabank.modules.auth.JsAuthenticationContract
+import no1.farabank.modules.authenticate.JsAuthenticationContract
+import org.jetbrains.compose.resources.configureWebResources
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform.getKoin
 import kotlin.js.ExperimentalWasmJsInterop
@@ -26,6 +27,11 @@ import kotlin.js.js
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    // Default resource URLs are relative to the page path. /oauth/callback would
+    // request /oauth/composeResources/... and the dev server returns 404.
+    configureWebResources {
+        resourcePathMapping { path -> "/$path" }
+    }
     initKoin()
 
     val isInitialized = mutableStateOf(false)

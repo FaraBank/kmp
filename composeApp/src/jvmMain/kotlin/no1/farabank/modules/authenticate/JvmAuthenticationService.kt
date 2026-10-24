@@ -1,4 +1,4 @@
-package no1.farabank.modules.auth
+package no1.farabank.modules.authenticate
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

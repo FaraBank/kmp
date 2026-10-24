@@ -30,7 +30,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
 import no1.farabank.BuildConfig.API_CLIENT_ID
 import no1.farabank.BuildConfig.API_URL
-import no1.farabank.BuildConfig.AUTH_CALLBACK_URL
+import no1.farabank.BuildConfig.AUTH_POST_LOGIN_URL
 import no1.farabank.BuildConfig.AUTH_CLIENT_ID
 import no1.farabank.BuildConfig.AUTH_REALM_URL
 import no1.farabank.api.client.ClientConfiguration
@@ -101,7 +101,7 @@ class IosAuthenticationService(
 				return@suspendCancellableCoroutine
 			}
 
-			val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL) ?: run {
+			val redirectUri = NSURL.URLWithString(AUTH_POST_LOGIN_URL) ?: run {
 				continuation.resumeWithException(IllegalArgumentException("Invalid redirect URI"))
 				return@suspendCancellableCoroutine
 			}
@@ -217,7 +217,7 @@ class IosAuthenticationService(
 		}
 
 		val configuration = discoverConfiguration()
-		val redirectUri = NSURL.URLWithString(AUTH_CALLBACK_URL)
+		val redirectUri = NSURL.URLWithString(AUTH_POST_LOGIN_URL)
 			?: throw IllegalArgumentException("Invalid redirect URI")
 		val request = OIDAuthorizationRequest(
 			configuration = configuration,

@@ -1,4 +1,4 @@
-package no1.farabank.modules.auth
+package no1.farabank.modules.authenticate
 
 import android.app.PendingIntent
 import android.content.Context
@@ -9,7 +9,7 @@ import androidx.core.net.toUri
 import no1.farabank.AuthCallbackActivity
 import no1.farabank.BuildConfig.API_CLIENT_ID
 import no1.farabank.BuildConfig.API_URL
-import no1.farabank.BuildConfig.AUTH_CALLBACK_URL
+import no1.farabank.BuildConfig.AUTH_POST_LOGIN_URL
 import no1.farabank.BuildConfig.AUTH_CLIENT_ID
 import no1.farabank.BuildConfig.AUTH_REALM_URL
 import no1.farabank.api.client.ClientConfiguration
@@ -59,7 +59,7 @@ class AndroidAuthenticationService(
 
 	private val issuer = AUTH_REALM_URL.toUri()
 
-	private val redirectUri = AUTH_CALLBACK_URL.toUri()
+	private val redirectUri = AUTH_POST_LOGIN_URL.toUri()
 
 	val connectionBuilder = ConnectionBuilder { uri -> (URL(uri.toString()).openConnection() as HttpURLConnection) }
 
