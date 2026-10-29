@@ -43,6 +43,19 @@ android {
     }
 }
 
+// R8 allows spaces in method names when the dex min API is 30 or higher.
+// The test variant shares the app minSdk (24), so only the test dex and manifest tasks are raised.
+val instrumentedTestDexApi = 30
+afterEvaluate {
+    tasks.configureEach {
+        val isInstrumentedTest = name.contains("AndroidTest")
+        val adjustsDexOrManifest = name.contains("dex", ignoreCase = true) || name.contains("Manifest")
+        if (isInstrumentedTest && adjustsDexOrManifest) {
+            forceInstrumentedTestMinSdk(this, instrumentedTestDexApi)
+        }
+    }
+}
+
 dependencies {
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)
@@ -70,4 +83,61 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.koin.core)
+}
+
+fun forceInstrumentedTestMinSdk(task: Task, api: Int) {
+    val intProperties = mutableListOf<org.gradle.api.provider.Property<Int>>()
+    val stringProperties = mutableListOf<org.gradle.api.provider.Property<String>>()
+    fun collect(target: Any) {
+        val getter = target.javaClass.methods.firstOrNull { method ->
+            method.name == "getMinSdkVersion" &&
+                method.parameterCount == 0 &&
+                org.gradle.api.provider.Property::class.java.isAssignableFrom(method.returnType)
+        } ?: return
+        val property = getter.invoke(target)
+        val type = property.javaClass.methods
+            .firstOrNull { it.name == "getType" && it.parameterCount == 0 }
+            ?.invoke(property)
+        @Suppress("UNCHECKED_CAST")
+        when (type) {
+            String::class.java -> stringProperties += property as org.gradle.api.provider.Property<String>
+            else -> intProperties += property as org.gradle.api.provider.Property<Int>
+        }
+    }
+    collect(task)
+    task.javaClass.methods
+        .firstOrNull { it.name == "getDexParams" && it.parameterCount == 0 }
+        ?.invoke(task)
+        ?.let(::collect)
+    task.javaClass.methods
+        .firstOrNull { it.name == "getSharedParams" && it.parameterCount == 0 }
+        ?.invoke(task)
+        ?.let(::collect)
+    intProperties.distinct().forEach { property ->
+        property.allowChanges()
+        property.set(api)
+    }
+    stringProperties.distinct().forEach { property ->
+        property.allowChanges()
+        property.set(api.toString())
+    }
+}
+
+private fun org.gradle.api.provider.Property<*>.allowChanges() {
+    var type: Class<*>? = javaClass
+    var stateField: java.lang.reflect.Field? = null
+    while (type != null && stateField == null) {
+        stateField = type.declaredFields.firstOrNull { it.name == "state" }
+        type = type.superclass
+    }
+    val field = stateField ?: return
+    field.isAccessible = true
+    val state = field.get(this) ?: return
+    val flagsField = state.javaClass.declaredFields.firstOrNull { it.name == "flags" } ?: return
+    val bitField = state.javaClass.declaredFields.firstOrNull { it.name == "DISALLOW_CHANGES" } ?: return
+    flagsField.isAccessible = true
+    bitField.isAccessible = true
+    val bit = bitField.getByte(null).toInt()
+    val flags = flagsField.getByte(state).toInt()
+    flagsField.setByte(state, (flags and bit.inv()).toByte())
 }

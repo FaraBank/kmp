@@ -11,7 +11,7 @@ class AuthCallbackUiTest {
     val composeRule = createAndroidComposeRule<AuthCallbackActivity>()
 
     @Test
-    fun showsTheLoadingMessage() {
+    fun `when the callback activity opens then the loading message is shown`() {
         // Arrange
         composeRule.waitForIdle()
 

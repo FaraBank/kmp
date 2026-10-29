@@ -24,7 +24,7 @@ class AppUiTest {
         .around(composeRule)
 
     @Test
-    fun unauthenticatedSessionShowsTheLoginScreen() {
+    fun `when the session is unauthenticated then the login screen is shown`() {
         // Arrange
         composeRule.waitForIdle()
 
@@ -36,7 +36,7 @@ class AppUiTest {
     }
 
     @Test
-    fun loginNavigatesToTheDashboard() {
+    fun `when login succeeds then the dashboard is shown`() {
         // Arrange
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Login or Register").assertIsDisplayed()
@@ -54,7 +54,7 @@ class AppUiTest {
 
     @Test
     @StartAuthenticated
-    fun authenticatedSessionShowsTheDashboard() {
+    fun `when the session is authenticated then the dashboard is shown`() {
         // Arrange
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Add bank account").fetchSemanticsNodes().isNotEmpty()
@@ -70,7 +70,7 @@ class AppUiTest {
 
     @Test
     @StartAuthenticated
-    fun addBankAccountOpensTheForm() {
+    fun `when add bank account is pressed then the form is shown`() {
         // Arrange
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Add bank account").fetchSemanticsNodes().isNotEmpty()
@@ -90,7 +90,7 @@ class AppUiTest {
 
     @Test
     @StartAuthenticated
-    fun backFromTheFormReturnsToTheDashboard() {
+    fun `when back is pressed on the form then the dashboard is shown`() {
         // Arrange
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Add bank account").fetchSemanticsNodes().isNotEmpty()

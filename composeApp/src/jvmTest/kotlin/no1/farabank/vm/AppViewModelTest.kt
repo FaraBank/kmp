@@ -30,7 +30,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun startsFromTheAuthenticationProviderState() {
+    fun `when the view model starts, then it uses the authentication provider state`() {
         // Arrange
         val authenticated = authenticatedSession()
         val viewModel = AppViewModel(FakeAuthentication(initialState = authenticated))
@@ -43,7 +43,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun checkStateReadsTheLatestProviderState() {
+    fun `when checkState runs, then it reads the latest provider state`() {
         // Arrange
         val auth = FakeAuthentication()
         val viewModel = AppViewModel(auth)
@@ -58,7 +58,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun loginPublishesTheAuthenticatedSession() {
+    fun `when login succeeds, then the authenticated session is published`() {
         // Arrange
         val authenticated = authenticatedSession()
         val auth = FakeAuthentication(loggedInState = authenticated)
@@ -73,7 +73,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun loginDisablesTheButtonUntilThePromptFinishes() {
+    fun `when login is in progress, then the button stays disabled until logout`() {
         // Arrange
         val auth = GateAuthentication()
         val viewModel = AppViewModel(auth)
@@ -107,7 +107,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun cancelledLoginEnablesTheButton() {
+    fun `when login is cancelled, then the button is enabled`() {
         // Arrange
         val auth = GateAuthentication(failWith = IllegalStateException("cancelled"))
         val viewModel = AppViewModel(auth)
@@ -127,7 +127,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun logoutClearsTheSession() {
+    fun `when logout runs, then the session is cleared`() {
         // Arrange
         val auth = FakeAuthentication(initialState = authenticatedSession())
         val viewModel = AppViewModel(auth)

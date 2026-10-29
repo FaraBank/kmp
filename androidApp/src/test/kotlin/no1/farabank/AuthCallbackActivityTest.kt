@@ -39,7 +39,7 @@ class AuthCallbackActivityTest {
     }
 
     @Test
-    fun authorizationResponseFinishesLogin() {
+    fun `when the intent contains an authorization response, then loginEnd is called`() {
         // Arrange
         val response = authorizationResponse()
 
@@ -55,7 +55,7 @@ class AuthCallbackActivityTest {
     }
 
     @Test
-    fun cancelledAuthorizationDoesNotFinishLogin() {
+    fun `when the authorization is cancelled, then loginEnd is not called`() {
         // Arrange
         val intent = AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW.toIntent()
 
@@ -67,7 +67,7 @@ class AuthCallbackActivityTest {
     }
 
     @Test
-    fun newIntentFinishesLogin() {
+    fun `when a new intent contains an authorization response, then loginEnd is called`() {
         // Arrange
         val controller = Robolectric.buildActivity(AuthCallbackActivity::class.java).setup()
         val response = authorizationResponse()

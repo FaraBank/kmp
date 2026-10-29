@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 class BankAccountServiceTest {
     @Test
-    fun persistWritesTheAccount() = kotlinx.coroutines.test.runTest {
+    fun `when persist is called, then the account is written`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         Database.Schema.synchronous().create(driver)
@@ -55,7 +55,7 @@ class BankAccountServiceTest {
     }
 
     @Test
-    fun persistReplacesAnAccountWithTheSameGlobalId() = kotlinx.coroutines.test.runTest {
+    fun `when persist is called again with the same global id, then it replaces the previous row`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         Database.Schema.synchronous().create(driver)

@@ -23,7 +23,7 @@ import kotlin.test.assertFailsWith
 
 class CurrencyServiceTest {
     @Test
-    fun remoteItemsDecodesASuccessfulResponse() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems succeeds, then the response is decoded`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val rialId = "33333333-3333-4333-8333-333333333333"
         val engine = MockEngine { request ->
@@ -63,7 +63,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun remoteItemsFailsWhenTheRequestIsRejected() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems is rejected, then loading fails`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val engine = MockEngine {
             respond(
@@ -85,7 +85,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun remoteItemsFailsWhenTheStatusIsUnknown() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems returns an unknown status, then loading fails`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val engine = MockEngine {
             respond(
@@ -107,7 +107,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun databaseItemsReadsStoredCurrencies() = kotlinx.coroutines.test.runTest {
+    fun `when currencies are stored, then databaseItems returns them`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val rialId = "33333333-3333-4333-8333-333333333333"
         val service = service {
@@ -142,7 +142,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun itemsFlowEmitsStoredCurrencies() = kotlinx.coroutines.test.runTest {
+    fun `when currencies are stored, then itemsFlow emits them`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val rialId = "33333333-3333-4333-8333-333333333333"
         val service = service {
@@ -165,7 +165,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowStoresTheResponse() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow runs, then the response is stored`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val rialId = "33333333-3333-4333-8333-333333333333"
         val engine = MockEngine {
@@ -201,7 +201,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowKeepsStoredCurrenciesWhenTheRequestFails() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow fails, then the stored currencies remain`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val rialId = "33333333-3333-4333-8333-333333333333"
         val engine = MockEngine {
@@ -237,7 +237,7 @@ class CurrencyServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowRethrowsCancellation() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow is cancelled, then the cancellation is rethrown`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val service = service(authentication = CancellingAuthentication())
 

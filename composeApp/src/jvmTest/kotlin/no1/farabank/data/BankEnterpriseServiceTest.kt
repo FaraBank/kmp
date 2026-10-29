@@ -30,7 +30,7 @@ import kotlin.test.assertFailsWith
 
 class BankEnterpriseServiceTest {
     @Test
-    fun listDecodesASuccessfulResponse() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems succeeds, then the response is decoded`() = kotlinx.coroutines.test.runTest {
 		// Arrange
         val engine = MockEngine { request ->
             assertEquals("https://api.test/v1/Public/BankEnterprises", request.url.toString())
@@ -64,7 +64,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun listFailsWhenTheRequestIsRejected() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems is rejected, then loading fails`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val engine = MockEngine {
             respond(
@@ -84,7 +84,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun databaseItemsReadsStoredBanksInOrder() = kotlinx.coroutines.test.runTest {
+    fun `when banks are stored, then databaseItems returns them in order`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
         val melliId = "8d0f7780-8536-41ef-a55c-f18ad20a1bf8"
@@ -107,7 +107,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun itemsFlowEmitsStoredBanks() = kotlinx.coroutines.test.runTest {
+    fun `when banks are stored, then itemsFlow emits them`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
         val service = repository {
@@ -125,7 +125,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowReplacesStoredBanksWithTheResponse() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow runs, then the response replaces the stored banks`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val oldId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
@@ -156,7 +156,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowKeepsStoredBanksWhenTheRequestFails() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow fails, then the stored banks remain`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val oldId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         val engine = MockEngine {
@@ -186,7 +186,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun refreshingItemsFlowRethrowsCancellation() = kotlinx.coroutines.test.runTest {
+    fun `when refreshingItemsFlow is cancelled, then the cancellation is rethrown`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val service = repository(authentication = CancellingAuthentication())
 
@@ -200,7 +200,7 @@ class BankEnterpriseServiceTest {
     }
 
     @Test
-    fun remoteItemsFailsWhenTheStatusIsUnknown() = kotlinx.coroutines.test.runTest {
+    fun `when remoteItems returns an unknown status, then loading fails`() = kotlinx.coroutines.test.runTest {
         // Arrange
         val engine = MockEngine {
             respond(

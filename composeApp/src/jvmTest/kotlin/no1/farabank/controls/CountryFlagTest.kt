@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class CountryFlagTest {
     @Test
-    fun buildsAFlagFromTheCountryCode() {
+    fun `when a country code is given, then a flag is built`() {
         // Arrange
         val fromDigits = "ir8205"
         val letters = "IR"
@@ -23,7 +23,7 @@ class CountryFlagTest {
     }
 
     @Test
-    fun waitsForTwoLetters() {
+    fun `when fewer than two letters are given, then no flag is built`() {
         // Arrange
         val codes = listOf("", "I", "8R")
 

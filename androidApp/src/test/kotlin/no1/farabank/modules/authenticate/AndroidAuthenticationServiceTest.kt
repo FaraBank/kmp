@@ -38,7 +38,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun stateIsUnauthenticatedWithoutAStoredSession() {
+    fun `when nothing is stored, then the session is unauthenticated`() {
         // Arrange
         val service = AndroidAuthenticationService(context)
 
@@ -50,7 +50,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun stateStaysUnauthenticatedWhenTheUserIsMissing() {
+    fun `when the user is missing, then the session stays unauthenticated`() {
         // Arrange
         store(authState = authorizedState(), user = null)
         val service = AndroidAuthenticationService(context)
@@ -63,7 +63,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun stateStaysUnauthenticatedWhenTheAuthStateIsMissing() {
+    fun `when the auth state is missing, then the session stays unauthenticated`() {
         // Arrange
         store(authState = null, user = user())
         val service = AndroidAuthenticationService(context)
@@ -76,7 +76,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun stateIsAuthenticatedWhenTheSessionIsStored() {
+    fun `when the session & user are stored, then state is authenticated`() {
         // Arrange
         store(authState = authorizedState(), user = user())
         val service = AndroidAuthenticationService(context)
@@ -92,7 +92,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun logoutClearsTheStoredSession() {
+    fun `when logout is called, then the stored session is cleared`() {
         // Arrange
         store(authState = authorizedState(), user = user())
         val service = AndroidAuthenticationService(context)
@@ -110,7 +110,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun sessionFlowPublishesTheStoredSession() {
+    fun `when a session is stored, then sessionFlow publishes it`() {
         // Arrange
         store(authState = authorizedState(), user = user())
         val service = AndroidAuthenticationService(context)
@@ -124,7 +124,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun loginEndIgnoresAnythingOtherThanAnAuthorizationResponse() = runBlocking {
+    fun `when loginEnd receives a non authorization response, then it is ignored`() = runBlocking {
         // Arrange
         val service = AndroidAuthenticationService(context)
         var ended = false
@@ -142,7 +142,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun runAuthenticatedFailsWhenTheSessionIsMissing() = runBlocking {
+    fun `when the session is missing, then runAuthenticated fails`() = runBlocking {
         // Arrange
         val service = AndroidAuthenticationService(context)
         var ran = false
@@ -161,7 +161,7 @@ class AndroidAuthenticationServiceTest {
     }
 
     @Test
-    fun runAuthenticatedUsesTheStoredAccessToken() = runBlocking {
+    fun `when an access token is stored, then runAuthenticated uses it`() = runBlocking {
         // Arrange
         store(authState = authorizedState(), user = user())
         val service = AndroidAuthenticationService(context)

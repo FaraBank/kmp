@@ -8,7 +8,7 @@ import kotlin.time.Instant
 
 class ColumnAdapterTest {
     @Test
-    fun instantAdapterRoundTripsEpochMilliseconds() {
+    fun `when an instant is encoded, then it round trips as epoch milliseconds`() {
         // Arrange
         val instant = Instant.fromEpochMilliseconds(1_720_000_000_000)
 
@@ -22,7 +22,7 @@ class ColumnAdapterTest {
     }
 
     @Test
-    fun bigDecimalAdapterRoundTripsDecimalText() {
+    fun `when a decimal is encoded, then it round trips as text`() {
         // Arrange
         val amount = BigDecimal.parseString("-12.50")
 

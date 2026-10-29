@@ -9,7 +9,7 @@ class IbanTest {
     private val digits = "820540102680020817909002"
 
     @Test
-    fun parsesGroupedIban() {
+    fun `when a grouped IBAN is parsed, then it is accepted`() {
         // Arrange
         val text = "IR82 0540 1026 8002 0817 9090 02"
 
@@ -24,7 +24,7 @@ class IbanTest {
     }
 
     @Test
-    fun parsesDashesAndLowercaseCountryCode() {
+    fun `when an IBAN has dashes and a lowercase country code, then it is parsed`() {
         // Arrange
         val text = "ir82-0540-1026-8002-0817-9090-02"
 
@@ -39,7 +39,7 @@ class IbanTest {
     }
 
     @Test
-    fun keepsNonAsciiDigits() {
+    fun `when an IBAN contains non-ASCII digits, then they are kept`() {
         listOf('\u06F0', '\u0660').forEach { zero ->
             // Arrange
             val number = buildString(24) {
@@ -59,7 +59,7 @@ class IbanTest {
     }
 
     @Test
-    fun rejectsUnusableValues() {
+    fun `when an IBAN value is unusable, then it is rejected`() {
         // Arrange
         val values = listOf(null, "", " ", "I", "IR", "IR123", "IR82O540102680020817909002")
 
@@ -73,7 +73,7 @@ class IbanTest {
     }
 
     @Test
-    fun rejectsWhenCountryCodeIsNotTheFirstTwoCharacters() {
+    fun `when the country code is not the first two characters, then the IBAN is rejected`() {
         // Arrange
         val value = " IR$digits"
 
@@ -85,7 +85,7 @@ class IbanTest {
     }
 
     @Test
-    fun rejectsTooManyDigits() {
+    fun `when an IBAN has too many digits, then it is rejected`() {
         // Arrange
         val value = "IR${digits}1"
 

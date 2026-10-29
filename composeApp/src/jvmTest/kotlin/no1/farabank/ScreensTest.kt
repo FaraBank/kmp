@@ -70,7 +70,7 @@ class ScreensTest {
     }
 
     @Test
-    fun loadingScreenShowsTheSessionCheckMessage() = runComposeUiTest {
+    fun `when the session is being checked, then the loading message is shown`() = runComposeUiTest {
         // Arrange
         // Act
         setContent {
@@ -82,7 +82,7 @@ class ScreensTest {
     }
 
     @Test
-    fun loginButtonStartsAuthentication() = runComposeUiTest {
+    fun `when the login button is pressed, then authentication starts`() = runComposeUiTest {
         // Arrange
         val auth = FakeAuthentication()
         val viewModel = AppViewModel(auth)
@@ -98,7 +98,7 @@ class ScreensTest {
     }
 
     @Test
-    fun bankAccountFormShowsTheBankField() = runComposeUiTest {
+    fun `when the bank account form opens, then the bank field is shown`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -134,7 +134,7 @@ class ScreensTest {
     }
 
     @Test
-    fun optionalDetailsOpenWhenRequested() = runComposeUiTest {
+    fun `when optional details are requested, then they open`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -170,7 +170,7 @@ class ScreensTest {
     }
 
     @Test
-    fun balanceEntryGroupsDigitsAndConvertsNonEnglishNumbers() = runComposeUiTest {
+    fun `when a balance is typed, then digits are grouped and non-English numbers are converted`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -191,7 +191,7 @@ class ScreensTest {
     }
 
     @Test
-    fun currencyPickerSearchesAndSelectsACurrency() = runComposeUiTest {
+    fun `when a currency is searched, then it can be selected`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -245,7 +245,7 @@ class ScreensTest {
     }
 
     @Test
-    fun ibanEntryFormatsTypedText() = runComposeUiTest {
+    fun `when an IBAN is typed, then the text is formatted`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -265,7 +265,7 @@ class ScreensTest {
     }
 
     @Test
-    fun ibanEntryChecksTheValueWhenFocusLeaves() = runComposeUiTest {
+    fun `when focus leaves the IBAN field, then the value is checked`() = runComposeUiTest {
         // Arrange
         setContent {
             WithTestOwners {
@@ -310,7 +310,7 @@ class ScreensTest {
     }
 
     @Test
-    fun ibanEntryShowsTheSubmitError() = runComposeUiTest {
+    fun `when submit fails, then the IBAN error is shown`() = runComposeUiTest {
         // Arrange
         // Act
         setContent {
@@ -330,7 +330,7 @@ class ScreensTest {
     }
 
     @Test
-    fun bankEnterprisePickerSearchesAndSelectsABank() = runComposeUiTest {
+    fun `when a bank is searched, then it can be selected`() = runComposeUiTest {
         // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
@@ -367,7 +367,7 @@ class ScreensTest {
     }
 
     @Test
-    fun localizedContentFollowsTheConfiguredLayoutDirection() = runComposeUiTest {
+    fun `when content is localized, then it follows the configured layout direction`() = runComposeUiTest {
         // Arrange
         // Act
         setContent {

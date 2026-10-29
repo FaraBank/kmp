@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 class BalanceMaskTest {
     @Suppress("KotlinMisorderedAssertEqualsArguments")
 	@Test
-    fun groupsDigitsWhileTyping() {
+    fun `when a balance is typed, then digits are grouped`() {
         // Arrange
         // Act
         // Assert
@@ -21,7 +21,7 @@ class BalanceMaskTest {
 
 	@Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
-    fun keepsADecimalAndDropsExtraFractionDigits() {
+    fun `when a decimal is typed, then extra fraction digits are dropped`() {
         // Arrange
         // Act
         // Assert
@@ -34,7 +34,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun convertsNonEnglishDigits() {
+    fun `when non-English digits are typed, then they are converted`() {
         listOf('\u06F0', '\u0660', '\u0966', '\uFF10').forEach { zero ->
             // Arrange
             val typed = local("1234.5", zero)
@@ -56,7 +56,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun dropsLeadingZeros() {
+    fun `when a balance has leading zeros, then they are dropped`() {
         // Arrange
         // Act
         // Assert
@@ -66,7 +66,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun backspaceOnACommaDeletesThePrecedingDigit() {
+    fun `when backspace is pressed on a comma, then the preceding digit is deleted`() {
         // Arrange
         val previous = "1,234"
         val typed = "1234"
@@ -80,7 +80,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun keepsTheCaretWhenADigitIsInsertedInTheMiddle() {
+    fun `when a digit is inserted in the middle, then the caret stays there`() {
         // Arrange
         val previous = "1,234"
         val typed = "19,234"
@@ -94,7 +94,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun movingTheCaretLeavesTheTextAlone() {
+    fun `when the caret moves, then the text stays the same`() {
         // Arrange
         val text = "1,234.50"
 
@@ -108,7 +108,7 @@ class BalanceMaskTest {
     }
 
     @Test
-    fun parseReadsTheGroupedAmount() {
+    fun `when a grouped amount is parsed, then the numeric value is read`() {
         // Arrange
         // Act
         // Assert

@@ -47,7 +47,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun selectBankEnterpriseKeepsTheChoice() {
+    fun `when selectBankEnterprise is called, then the choice is kept`() {
         // Arrange
         val mellat = BankEnterprisePublicPortable(globalID = "a1111111-1111-4111-8111-111111111111", name = "Mellat")
         val viewModel = viewModel(enterprises = listOf(mellat))
@@ -61,7 +61,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun selectCurrencyKeepsTheChoice() {
+    fun `when selectCurrency is called, then the choice is kept`() {
         // Arrange
         val euro = CurrencyPublicPortable(globalID = "b2222222-2222-4222-8222-222222222222", key = "EUR", name = "Euro")
         val viewModel = viewModel()
@@ -76,7 +76,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitRequiresACurrency() {
+    fun `when submit runs without a currency, then a currency is required`() {
         // Arrange
         val rial = CurrencyPublicPortable(globalID = "c3333333-3333-4333-8333-333333333333", key = "IRR", name = "Iranian rial")
         val viewModel = viewModel()
@@ -97,7 +97,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun optionalFieldsKeepWhatWasTyped() {
+    fun `when optional fields are typed, then the values are kept`() {
         // Arrange
         val viewModel = viewModel()
 
@@ -114,7 +114,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitPersistsLocallyThenPersistOnServer() = runTest {
+    fun `when submit succeeds, then persist runs locally and, then on the server`() = runTest {
         // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
@@ -166,7 +166,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitReportsARejectedPost() = runTest {
+    fun `when the post is rejected, then submit reports the rejection`() = runTest {
         // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
@@ -191,7 +191,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitReportsAnUnknownPostFailure() = runTest {
+    fun `when the post fails for an unknown reason, then submit reports it`() = runTest {
         // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
@@ -216,7 +216,7 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun submitReportsAFailureBeforeThePost() = runTest {
+    fun `when submit fails before the post, then the failure is reported`() = runTest {
         // Arrange
         val accounts = FakeBankAccountContract()
         val viewModel = filledViewModel(accounts, FakeAuthentication())

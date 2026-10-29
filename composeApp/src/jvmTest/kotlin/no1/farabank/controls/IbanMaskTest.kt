@@ -9,7 +9,7 @@ class IbanMaskTest {
     private val grouped = "IR8205-4010-2680-0208-1790-9002"
 
     @Test
-    fun insertsHyphensWhileTyping() {
+    fun `when an IBAN is typed, then hyphens are inserted`() {
         // Arrange
         val previous = "IR820"
         val typed = "IR8205"
@@ -24,7 +24,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun showsTheUntypedTailAfterTheFirstCharacter() {
+    fun `when the first character is typed, then the untyped tail is shown`() {
         // Arrange
         val typed = "i"
 
@@ -42,7 +42,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun formatsACompleteValueAndClearsTheTail() {
+    fun `when a complete IBAN is entered, then it is formatted and the tail is cleared`() {
         // Arrange
         val typed = "ir$digits"
 
@@ -56,7 +56,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun convertsNonEnglishDigits() {
+    fun `when non-English digits are entered, then they are converted`() {
         listOf('\u06F0', '\u0660', '\u0966', '\uFF10').forEach { zero ->
             // Arrange
             val typed = "IR" + local(zero)
@@ -70,7 +70,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun pastesAValidIbanInStandardGroups() {
+    fun `when a valid IBAN is pasted, then it is grouped`() {
         // Arrange
         val pasted = "ir82 0540 1026 8002 0817 9090 02"
 
@@ -83,7 +83,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun pastesALabeledIban() {
+    fun `when a labeled IBAN is pasted, then it is formatted`() {
         // Arrange
         val pasted = "IBAN: IR82-0540-1026-8002-0817-9090-02"
 
@@ -95,7 +95,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun keepsAnInvalidPasteEditable() {
+    fun `when an invalid IBAN is pasted, then it stays editable`() {
         // Arrange
         val pasted = "not-an-iban"
 
@@ -113,7 +113,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun ignoresADigitInTheCountryCodeAndALetterInTheNumber() {
+    fun `when a digit is typed in the country code or a letter in the number, then it is ignored`() {
         // Arrange
         // Act
         // Assert
@@ -122,7 +122,7 @@ class IbanMaskTest {
     }
 
     @Test
-    fun backspaceOnAHyphenDeletesThePrecedingDigit() {
+    fun `when backspace is pressed on a hyphen, then the preceding digit is deleted`() {
         // Arrange
         val previous = "IR8205-4010"
         val typed = "IR82054010"
@@ -136,7 +136,7 @@ class IbanMaskTest {
     }
 
 	@Test
-	fun keepsTheCaretWhenADigitIsInsertedInTheMiddle() {
+	fun `when a digit is inserted in the middle, then the caret stays there`() {
 		// Arrange
 		val previous = "IR8205-40"
 		val typed = "IR98205-40"
@@ -150,7 +150,7 @@ class IbanMaskTest {
 	}
 
 	@Test
-	fun leftArrowStopsBeforeAHyphen() {
+	fun `when the caret moves left onto a hyphen, then it stops before the hyphen`() {
 		// Arrange
 		val text = "IR8205-"
 
@@ -177,7 +177,7 @@ class IbanMaskTest {
 	}
 
     @Test
-    fun dropsDigitsBeyondThePattern() {
+    fun `when more digits are entered than the pattern allows, then the extra digits are dropped`() {
         // Arrange
         val typed = grouped + "99"
 

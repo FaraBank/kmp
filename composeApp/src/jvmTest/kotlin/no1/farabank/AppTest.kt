@@ -48,7 +48,7 @@ class AppTest {
     }
 
     @Test
-    fun unauthenticatedSessionShowsTheLoginScreen() = runComposeUiTest {
+    fun `when the session is unauthenticated, then the login screen is shown`() = runComposeUiTest {
         // Arrange
         startApp(FakeAuthentication())
 
@@ -65,7 +65,7 @@ class AppTest {
     }
 
     @Test
-    fun authenticatedSessionShowsTheDashboard() = runComposeUiTest {
+    fun `when the session is authenticated, then the dashboard is shown`() = runComposeUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
 
@@ -85,7 +85,7 @@ class AppTest {
     }
 
     @Test
-    fun loginNavigatesToTheDashboard() = runComposeUiTest {
+    fun `when login succeeds, then the dashboard is shown`() = runComposeUiTest {
         // Arrange
         startApp(FakeAuthentication())
         setContent {
@@ -106,7 +106,7 @@ class AppTest {
     }
 
     @Test
-    fun addBankAccountOpensTheForm() = runComposeUiTest {
+    fun `when add bank account is pressed, then the form is shown`() = runComposeUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         setContent {
@@ -127,7 +127,7 @@ class AppTest {
     }
 
     @Test
-    fun backFromTheFormReturnsToTheDashboard() = runComposeUiTest {
+    fun `when back is pressed on the form, then the dashboard is shown`() = runComposeUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         setContent {
