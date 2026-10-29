@@ -13,6 +13,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import no1.farabank.App
 import no1.farabank.LocalizedContent
+import no1.farabank.di.DatabaseDriverFactory
 import no1.farabank.di.initKoin
 import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.app_name
@@ -37,6 +38,7 @@ fun main() {
     val isInitialized = mutableStateOf(false)
 
     MainScope().launch {
+        getKoin().get<DatabaseDriverFactory>().createSchema()
         getKoin().get<JsAuthenticationContract>().callback()
         isInitialized.value = true
     }

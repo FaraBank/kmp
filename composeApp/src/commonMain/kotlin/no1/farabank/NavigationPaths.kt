@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import no1.farabank.generated.resources.Authenticate_title
@@ -39,17 +40,19 @@ sealed class NavigationPaths {
     }
 
     @Serializable
-    object Preparing : NavigationPaths() {
+	object Preparing : NavigationPaths() {
         override val title: StringResource = Res.string.Preparing_title
     }
 
     @Serializable
-    object Authenticate : NavigationPaths() {
+	@SerialName("auth")
+	object Authenticate : NavigationPaths() {
         override val title: StringResource = Res.string.Authenticate_title
     }
 
     @Serializable
-    object Dashboard : NavigationPaths() {
+	@SerialName("dashboard")
+	object Dashboard : NavigationPaths() {
         override val title: StringResource = Res.string.Dashboard_title
         override val drawerLabel: StringResource = Res.string.Dashboard_title
         override val drawerIcon: ImageVector = Icons.Filled.Home
@@ -62,7 +65,8 @@ sealed class NavigationPaths {
     }
 
     @Serializable
-    object BankAccountForm : NavigationPaths() {
+	@SerialName("bank/accounts/form")
+	object BankAccountForm : NavigationPaths() {
         override val title: StringResource = Res.string.BankAccountForm_title
         override val drawerLabel: StringResource = Res.string.add_bank_account
         override val drawerIcon: ImageVector = Icons.Filled.AccountBalance

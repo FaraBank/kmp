@@ -315,7 +315,7 @@ class IosAuthenticationService(
 					if (error != null) {
 						val description = error.localizedDescription ?: "Token refresh failed"
 						if (continuation.isActive) {
-							val failure = if (error.invalidGrant()) {
+							val failure = if (isInvalidGrant(error)) {
 								RefreshRejectedException(error.code)
 							} else {
 								println("Token refresh failed: $description")
@@ -369,8 +369,8 @@ class IosAuthenticationService(
 		publishSession()
 	}
 
-	private fun platform.Foundation.NSError.invalidGrant(): Boolean {
-		return domain == OIDOAuthTokenErrorDomain && code == OIDErrorCodeOAuthTokenInvalidGrant
+	private fun isInvalidGrant(error: platform.Foundation.NSError): Boolean {
+		return error.domain == OIDOAuthTokenErrorDomain && error.code == OIDErrorCodeOAuthTokenInvalidGrant
 	}
 
 	private fun getUser(): LoggedInUser? {

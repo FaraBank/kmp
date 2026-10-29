@@ -5,7 +5,7 @@ import no1.farabank.database.BankAccountQueries
 import kotlin.time.Clock
 
 class BankAccountService(private val bankAccountQueries: BankAccountQueries) : BankAccountContract {
-	override fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) {
+	override suspend fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) {
 		bankAccountQueries.upsert(
 			account.globalID,
 			Clock.System.now(),

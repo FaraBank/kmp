@@ -6,8 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BalanceMaskTest {
-    @Test
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
+	@Test
     fun groupsDigitsWhileTyping() {
+        // Arrange
+        // Act
+        // Assert
         assertEquals(BalanceEdit("1", 1), BalanceMask.apply("", "1", 1))
         assertEquals(BalanceEdit("12", 2), BalanceMask.apply("1", "12", 2))
         assertEquals(BalanceEdit("123", 3), BalanceMask.apply("12", "123", 3))
@@ -15,8 +19,12 @@ class BalanceMaskTest {
         assertEquals(BalanceEdit("12,345,678", 10), BalanceMask.apply("", "12345678", 8))
     }
 
+	@Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun keepsADecimalAndDropsExtraFractionDigits() {
+        // Arrange
+        // Act
+        // Assert
         assertEquals(BalanceEdit("1,234.", 6), BalanceMask.apply("1,234", "1,234.", 6))
         assertEquals(BalanceEdit("1,234.5", 7), BalanceMask.apply("1,234.", "1,234.5", 7))
         assertEquals(BalanceEdit("1,234.56", 8), BalanceMask.apply("1,234.5", "1,234.56", 8))
@@ -28,15 +36,30 @@ class BalanceMaskTest {
     @Test
     fun convertsNonEnglishDigits() {
         listOf('\u06F0', '\u0660', '\u0966', '\uFF10').forEach { zero ->
-            val edit = BalanceMask.apply("", local("1234.5", zero), 6)
+            // Arrange
+            val typed = local("1234.5", zero)
 
+            // Act
+            val edit = BalanceMask.apply("", typed, 6)
+
+            // Assert
             assertEquals("1,234.5", edit.text)
         }
-        assertEquals("1,234.56", BalanceMask.apply("", "۱٬۲۳۴٫۵۶", 8).text)
+        // Arrange
+        val persian = "۱٬۲۳۴٫۵۶"
+
+        // Act
+        val persianEdit = BalanceMask.apply("", persian, 8)
+
+        // Assert
+        assertEquals("1,234.56", persianEdit.text)
     }
 
     @Test
     fun dropsLeadingZeros() {
+        // Arrange
+        // Act
+        // Assert
         assertEquals("12", BalanceMask.apply("", "00012", 5).text)
         assertEquals("0.50", BalanceMask.apply("", "0.50", 4).text)
         assertEquals("0.5", BalanceMask.apply("", "00.5", 4).text)
@@ -44,30 +67,51 @@ class BalanceMaskTest {
 
     @Test
     fun backspaceOnACommaDeletesThePrecedingDigit() {
-        val edit = BalanceMask.apply("1,234", "1234", 1)
+        // Arrange
+        val previous = "1,234"
+        val typed = "1234"
 
+        // Act
+        val edit = BalanceMask.apply(previous, typed, 1)
+
+        // Assert
         assertEquals("234", edit.text)
         assertEquals(0, edit.cursor)
     }
 
     @Test
     fun keepsTheCaretWhenADigitIsInsertedInTheMiddle() {
-        val edit = BalanceMask.apply("1,234", "19,234", 2)
+        // Arrange
+        val previous = "1,234"
+        val typed = "19,234"
 
+        // Act
+        val edit = BalanceMask.apply(previous, typed, 2)
+
+        // Assert
         assertEquals("19,234", edit.text)
         assertEquals(3, edit.cursor)
     }
 
     @Test
     fun movingTheCaretLeavesTheTextAlone() {
+        // Arrange
         val text = "1,234.50"
 
-        assertEquals(BalanceEdit(text, 2), BalanceMask.apply(text, text, 2))
-        assertEquals(BalanceEdit(text, 5), BalanceMask.apply(text, text, 5))
+        // Act
+        val atTwo = BalanceMask.apply(text, text, 2)
+        val atFive = BalanceMask.apply(text, text, 5)
+
+        // Assert
+        assertEquals(BalanceEdit(text, 2), atTwo)
+        assertEquals(BalanceEdit(text, 5), atFive)
     }
 
     @Test
     fun parseReadsTheGroupedAmount() {
+        // Arrange
+        // Act
+        // Assert
         assertEquals(BigDecimal.parseString("1234.5"), BalanceMask.parse("1,234.5"))
         assertEquals(BigDecimal.parseString("0"), BalanceMask.parse("0."))
         assertNull(BalanceMask.parse(""))

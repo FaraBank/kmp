@@ -49,7 +49,10 @@ class AppTest {
 
     @Test
     fun unauthenticatedSessionShowsTheLoginScreen() = runComposeUiTest {
+        // Arrange
         startApp(FakeAuthentication())
+
+        // Act
         setContent {
             WithTestOwners {
                 App()
@@ -57,12 +60,16 @@ class AppTest {
         }
         waitForIdle()
 
+        // Assert
         onNodeWithText("Login or Register").assertIsDisplayed()
     }
 
     @Test
     fun authenticatedSessionShowsTheDashboard() = runComposeUiTest {
+        // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
+
+        // Act
         setContent {
             WithTestOwners {
                 App()
@@ -70,6 +77,7 @@ class AppTest {
         }
         waitForIdle()
 
+        // Assert
         onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
         onAllNodesWithText("Add bank account").onFirst().assertIsDisplayed()
         onNodeWithTag("open-drawer").assertIsDisplayed()
@@ -78,6 +86,7 @@ class AppTest {
 
     @Test
     fun loginNavigatesToTheDashboard() = runComposeUiTest {
+        // Arrange
         startApp(FakeAuthentication())
         setContent {
             WithTestOwners {
@@ -86,9 +95,11 @@ class AppTest {
         }
         waitForIdle()
 
+        // Act
         onNodeWithText("Login or Register").performClick()
         waitForIdle()
 
+        // Assert
         onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
         onAllNodesWithText("Add bank account").onFirst().assertIsDisplayed()
         onNodeWithTag("open-drawer").assertIsDisplayed()
@@ -96,6 +107,7 @@ class AppTest {
 
     @Test
     fun addBankAccountOpensTheForm() = runComposeUiTest {
+        // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         setContent {
             WithTestOwners {
@@ -104,9 +116,11 @@ class AppTest {
         }
         waitForIdle()
 
+        // Act
         onNodeWithTag("add-bank-account").performClick()
         waitForIdle()
 
+        // Assert
         onNodeWithText("Submit").assertIsDisplayed()
         onNodeWithTag("navigate-back").assertIsDisplayed()
         onNodeWithTag("scaffold-title").assertIsDisplayed()
@@ -114,6 +128,7 @@ class AppTest {
 
     @Test
     fun backFromTheFormReturnsToTheDashboard() = runComposeUiTest {
+        // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         setContent {
             WithTestOwners {
@@ -121,12 +136,14 @@ class AppTest {
             }
         }
         waitForIdle()
-
         onNodeWithTag("add-bank-account").performClick()
         waitForIdle()
+
+        // Act
         onNodeWithTag("navigate-back").performClick()
         waitForIdle()
 
+        // Assert
         onNodeWithTag("add-bank-account").assertIsDisplayed()
         onAllNodesWithText("Submit").assertCountEquals(0)
     }

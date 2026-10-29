@@ -101,6 +101,8 @@ fun App() {
                         }
                     }
 
+                    BindNavigationToBrowser(navController)
+
                     LaunchedEffect(state.value) {
                         when (state.value) {
                             is SessionState.Unauthenticated -> {

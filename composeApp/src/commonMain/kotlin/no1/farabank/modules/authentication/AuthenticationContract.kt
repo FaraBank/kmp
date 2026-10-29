@@ -20,4 +20,10 @@ interface AuthenticationContract {
     suspend fun <T> runAuthenticated(action: suspend (client: ClientConfiguration) -> T): T
 
     fun logout()
+
+    /**
+     * True when a token endpoint rejected the refresh token with OAuth error `invalid_grant`.
+     */
+    fun isInvalidGrant(error: String?): Boolean = error == "invalid_grant"
+
 }

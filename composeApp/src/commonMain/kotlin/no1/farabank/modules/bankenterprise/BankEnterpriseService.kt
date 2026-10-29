@@ -1,7 +1,7 @@
 package no1.farabank.modules.bankenterprise
 
 import androidx.compose.ui.util.fastFirstOrNull
-import app.cash.sqldelight.Query
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
@@ -27,7 +27,7 @@ class BankEnterpriseService(
 	private val bankEnterpriseQueries: BankEnterpriseQueries
 ) : BankEnterpriseContract {
 	override suspend fun databaseItems(): List<BankEnterprisePublicPortable> {
-		return bankEnterpriseQueries.list().executeAsList().map { it.portable() }
+		return bankEnterpriseQueries.list().awaitAsList().map { it.portable() }
 	}
 
 	override suspend fun remoteItems(): List<BankEnterprisePublicPortable> {
@@ -59,7 +59,7 @@ class BankEnterpriseService(
 		sync(remoteItems)
 	}
 
-	private fun sync(
+	private suspend fun sync(
 		remoteItems: List<BankEnterprisePublicPortable>
 	) {
 		val now = Clock.System.now().toEpochMilliseconds()

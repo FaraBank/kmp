@@ -10,8 +10,13 @@ class IbanTest {
 
     @Test
     fun parsesGroupedIban() {
-        val iban = Iban.tryParse("IR82 0540 1026 8002 0817 9090 02")
+        // Arrange
+        val text = "IR82 0540 1026 8002 0817 9090 02"
 
+        // Act
+        val iban = Iban.tryParse(text)
+
+        // Assert
         assertNotNull(iban)
         assertEquals("IR", iban.code)
         assertEquals(digits, iban.number)
@@ -20,8 +25,13 @@ class IbanTest {
 
     @Test
     fun parsesDashesAndLowercaseCountryCode() {
-        val iban = Iban.tryParse("ir82-0540-1026-8002-0817-9090-02")
+        // Arrange
+        val text = "ir82-0540-1026-8002-0817-9090-02"
 
+        // Act
+        val iban = Iban.tryParse(text)
+
+        // Assert
         assertNotNull(iban)
         assertEquals("ir", iban.code)
         assertEquals(digits, iban.number)
@@ -31,14 +41,17 @@ class IbanTest {
     @Test
     fun keepsNonAsciiDigits() {
         listOf('\u06F0', '\u0660').forEach { zero ->
+            // Arrange
             val number = buildString(24) {
                 repeat(24) { index ->
                     append(zero + (index % 10))
                 }
             }
 
+            // Act
             val iban = Iban.tryParse("IR$number")
 
+            // Assert
             assertNotNull(iban)
             assertEquals("IR", iban.code)
             assertEquals(number, iban.number)
@@ -47,18 +60,39 @@ class IbanTest {
 
     @Test
     fun rejectsUnusableValues() {
-        listOf(null, "", " ", "I", "IR", "IR123", "IR82O540102680020817909002").forEach { value ->
-            assertNull(Iban.tryParse(value), value)
+        // Arrange
+        val values = listOf(null, "", " ", "I", "IR", "IR123", "IR82O540102680020817909002")
+
+        values.forEach { value ->
+            // Act
+            val iban = Iban.tryParse(value)
+
+            // Assert
+            assertNull(iban, value)
         }
     }
 
     @Test
     fun rejectsWhenCountryCodeIsNotTheFirstTwoCharacters() {
-        assertNull(Iban.tryParse(" IR$digits"))
+        // Arrange
+        val value = " IR$digits"
+
+        // Act
+        val iban = Iban.tryParse(value)
+
+        // Assert
+        assertNull(iban)
     }
 
     @Test
     fun rejectsTooManyDigits() {
-        assertNull(Iban.tryParse("IR${digits}1"))
+        // Arrange
+        val value = "IR${digits}1"
+
+        // Act
+        val iban = Iban.tryParse(value)
+
+        // Assert
+        assertNull(iban)
     }
 }

@@ -39,6 +39,6 @@ fun authenticatedSession(
     name: String = "Ada",
     accessToken: String = "access-token",
 ): SessionState.Authenticated = SessionState.Authenticated(
-    user = LoggedInUser(globalID = "user-1", name = name),
+    user = LoggedInUser(globalID = "9e1a8891-9647-42f0-b66d-029be31b2c09", name = name),
     accessToken = accessToken,
 )

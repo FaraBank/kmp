@@ -10,11 +10,16 @@ import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import no1.farabank.BuildConfig
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.commons.SessionState
+import no1.farabank.database.BankEnterpriseQueries
 import no1.farabank.database.Database
 import no1.farabank.di.createDatabase
 import no1.farabank.modules.authentication.AuthenticationContract
@@ -26,6 +31,7 @@ import kotlin.test.assertFailsWith
 class BankEnterpriseServiceTest {
     @Test
     fun listDecodesASuccessfulResponse() = kotlinx.coroutines.test.runTest {
+		// Arrange
         val engine = MockEngine { request ->
             assertEquals("https://api.test/v1/Public/BankEnterprises", request.url.toString())
             assertEquals(BuildConfig.API_CLIENT_ID, request.headers["X-FB-CLIENT"])
@@ -33,8 +39,8 @@ class BankEnterpriseServiceTest {
             respond(
                 content = """
                     [
-                      {"globalID":"bank-1","name":"Mellat","bic":"BKMTIRTH","logo":null},
-                      {"globalID":"bank-2","name":"Melli","bic":"MELIIRTH"}
+                      {"globalID":"7c9e6679-7425-40de-944b-e07fc1f90ae7","name":"Mellat","bic":"BKMTIRTH","logo":null},
+                      {"globalID":"8d0f7780-8536-41ef-a55c-f18ad20a1bf8","name":"Melli","bic":"MELIIRTH"}
                     ]
                 """.trimIndent(),
                 status = HttpStatusCode.OK,
@@ -43,12 +49,14 @@ class BankEnterpriseServiceTest {
         }
         val repository = repository(engine)
 
+		// Act
         val banks = repository.remoteItems()
 
+		// Assert
         assertEquals(
             listOf(
-                BankEnterprisePublicPortable(globalID = "bank-1", name = "Mellat", bic = "BKMTIRTH"),
-                BankEnterprisePublicPortable(globalID = "bank-2", name = "Melli", bic = "MELIIRTH"),
+                BankEnterprisePublicPortable(globalID = "7c9e6679-7425-40de-944b-e07fc1f90ae7", name = "Mellat", bic = "BKMTIRTH"),
+                BankEnterprisePublicPortable(globalID = "8d0f7780-8536-41ef-a55c-f18ad20a1bf8", name = "Melli", bic = "MELIIRTH"),
             ),
             banks,
         )
@@ -57,6 +65,7 @@ class BankEnterpriseServiceTest {
 
     @Test
     fun listFailsWhenTheRequestIsRejected() = kotlinx.coroutines.test.runTest {
+        // Arrange
         val engine = MockEngine {
             respond(
                 content = "",
@@ -66,29 +75,177 @@ class BankEnterpriseServiceTest {
         }
         val repository = repository(engine)
 
+        // Act
+        // Assert
         assertFailsWith<IllegalStateException> {
             repository.remoteItems()
         }
         engine.close()
     }
 
-    private fun repository(engine: MockEngine): BankEnterpriseService {
+    @Test
+    fun databaseItemsReadsStoredBanksInOrder() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        val melliId = "8d0f7780-8536-41ef-a55c-f18ad20a1bf8"
+        val service = repository {
+            upsertItem(globalID = melliId, orderIndex = 2, name = "Melli", bic = "MELIIRTH", logo = null, updated = 2)
+            upsertItem(globalID = mellatId, orderIndex = 1, name = "Mellat", bic = "BKMTIRTH", logo = null, updated = 1)
+        }
+
+        // Act
+        val banks = service.databaseItems()
+
+        // Assert
+        assertEquals(
+            listOf(
+                BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat"),
+                BankEnterprisePublicPortable(bic = "MELIIRTH", globalID = melliId, name = "Melli"),
+            ),
+            banks,
+        )
+    }
+
+    @Test
+    fun itemsFlowEmitsStoredBanks() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        val service = repository {
+            upsertItem(globalID = mellatId, orderIndex = 0, name = "Mellat", bic = "BKMTIRTH", logo = null, updated = 1)
+        }
+
+        // Act
+        val banks = service.itemsFlow().first()
+
+        // Assert
+        assertEquals(
+            listOf(BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat")),
+            banks,
+        )
+    }
+
+    @Test
+    fun refreshingItemsFlowReplacesStoredBanksWithTheResponse() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val oldId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        val engine = MockEngine {
+            respond(
+                content = """[{"globalID":"$mellatId","name":"Mellat","bic":"BKMTIRTH","logo":null}]""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val service = repository(engine) {
+            upsertItem(globalID = oldId, orderIndex = 1, name = "Old", bic = "OLDNIRTH", logo = null, updated = 1)
+        }
+        val returned = BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat")
+
+        // Act
+        val emissions = service.refreshingItemsFlow().toList()
+        val stored = service.databaseItems()
+
+        // Assert
+        assertEquals(
+            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old")),
+            emissions[0],
+        )
+        assertEquals(listOf(returned), emissions[1])
+        assertEquals(listOf(returned), stored)
+        engine.close()
+    }
+
+    @Test
+    fun refreshingItemsFlowKeepsStoredBanksWhenTheRequestFails() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val oldId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        val engine = MockEngine {
+            respond(
+                content = "",
+                status = HttpStatusCode.InternalServerError,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val service = repository(engine) {
+            upsertItem(globalID = oldId, orderIndex = 1, name = "Old", bic = "OLDNIRTH", logo = null, updated = 1)
+        }
+
+        // Act
+        val failure = assertFailsWith<IllegalStateException> {
+            service.refreshingItemsFlow().toList()
+        }
+        val stored = service.databaseItems()
+
+        // Assert
+        assertEquals("Bank enterprises request failed (500)", failure.message)
+        assertEquals(
+            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old")),
+            stored,
+        )
+        engine.close()
+    }
+
+    @Test
+    fun refreshingItemsFlowRethrowsCancellation() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val service = repository(authentication = CancellingAuthentication())
+
+        // Act
+        val failure = assertFailsWith<CancellationException> {
+            service.refreshingItemsFlow().toList()
+        }
+
+        // Assert
+        assertEquals("stopped", failure.message)
+    }
+
+    @Test
+    fun remoteItemsFailsWhenTheStatusIsUnknown() = kotlinx.coroutines.test.runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = "",
+                status = HttpStatusCode.InternalServerError,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val service = repository(engine)
+
+        // Act
+        val failure = assertFailsWith<IllegalStateException> {
+            service.remoteItems()
+        }
+
+        // Assert
+        assertEquals("Bank enterprises request failed (500)", failure.message)
+        engine.close()
+    }
+
+    private suspend fun repository(
+        engine: MockEngine? = null,
+        authentication: AuthenticationContract? = null,
+        prepare: suspend BankEnterpriseQueries.() -> Unit = {},
+    ): BankEnterpriseService {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        Database.Schema.create(driver).value
+        Database.Schema.synchronous().create(driver)
+        val queries = createDatabase(driver).bankEnterpriseQueries
+        queries.prepare()
         return BankEnterpriseService(
-            authentication = ImmediateAuthentication(engine),
-            bankEnterpriseQueries = createDatabase(driver).bankEnterpriseQueries,
+            authentication = authentication ?: ImmediateAuthentication(
+                engine ?: MockEngine { error("remote request is not used in this test") },
+            ),
+            bankEnterpriseQueries = queries,
         )
     }
 }
 
-private class FixedHttpEngine(
+internal class FixedHttpEngine(
     private val engine: HttpClientEngine,
 ) : HttpClientEngineFactory<HttpClientEngineConfig> {
     override fun create(block: HttpClientEngineConfig.() -> Unit): HttpClientEngine = engine
 }
 
-private class ImmediateAuthentication(
+internal class ImmediateAuthentication(
     private val engine: MockEngine,
 ) : AuthenticationContract {
     override fun state(): SessionState = SessionState.Unauthenticated
@@ -108,6 +265,20 @@ private class ImmediateAuthentication(
             },
         )
     )
+
+    override fun logout() = Unit
+}
+
+internal class CancellingAuthentication : AuthenticationContract {
+    override fun state(): SessionState = SessionState.Unauthenticated
+
+    override suspend fun login(callback: (() -> Unit)?) = Unit
+
+    override suspend fun <T> runAuthenticated(
+        action: suspend (client: ClientConfiguration) -> T,
+    ): T {
+        throw CancellationException("stopped")
+    }
 
     override fun logout() = Unit
 }

@@ -10,8 +10,14 @@ class IbanMaskTest {
 
     @Test
     fun insertsHyphensWhileTyping() {
-        val edit = IbanMask.apply("IR820", "IR8205", 6)
+        // Arrange
+        val previous = "IR820"
+        val typed = "IR8205"
 
+        // Act
+        val edit = IbanMask.apply(previous, typed, 6)
+
+        // Assert
         assertEquals("IR8205-", edit.text)
         assertEquals(7, edit.cursor)
         assertEquals("5678-9012-3456-7890-1234", edit.remainder)
@@ -19,17 +25,31 @@ class IbanMaskTest {
 
     @Test
     fun showsTheUntypedTailAfterTheFirstCharacter() {
-        val edit = IbanMask.apply("", "i", 1)
+        // Arrange
+        val typed = "i"
 
+        // Act
+        val edit = IbanMask.apply("", typed, 1)
+
+        // Assert
         assertEquals("I", edit.text)
         assertEquals("X1234-5678-9012-3456-7890-1234", edit.remainder)
-        assertEquals("", IbanMask.apply(null, "", 0).remainder)
+        // Act
+        val cleared = IbanMask.apply(null, "", 0)
+
+        // Assert
+        assertEquals("", cleared.remainder)
     }
 
     @Test
     fun formatsACompleteValueAndClearsTheTail() {
-        val edit = IbanMask.apply(null, "ir$digits", digits.length + 2)
+        // Arrange
+        val typed = "ir$digits"
 
+        // Act
+        val edit = IbanMask.apply(null, typed, digits.length + 2)
+
+        // Assert
         assertEquals(grouped, edit.text)
         assertEquals("", edit.remainder)
         assertEquals(grouped.length, edit.cursor)
@@ -38,81 +58,133 @@ class IbanMaskTest {
     @Test
     fun convertsNonEnglishDigits() {
         listOf('\u06F0', '\u0660', '\u0966', '\uFF10').forEach { zero ->
-            val edit = IbanMask.apply("", "IR" + local(zero), digits.length + 2)
+            // Arrange
+            val typed = "IR" + local(zero)
 
+            // Act
+            val edit = IbanMask.apply("", typed, digits.length + 2)
+
+            // Assert
             assertEquals(grouped, edit.text)
         }
     }
 
     @Test
     fun pastesAValidIbanInStandardGroups() {
+        // Arrange
         val pasted = "ir82 0540 1026 8002 0817 9090 02"
 
+        // Act
         val edit = IbanMask.apply("NO", "NO$pasted", pasted.length + 2)
 
+        // Assert
         assertEquals(grouped, edit.text)
         assertEquals(grouped.length, edit.cursor)
     }
 
     @Test
     fun pastesALabeledIban() {
-        val edit = IbanMask.apply("", "IBAN: IR82-0540-1026-8002-0817-9090-02", 42)
+        // Arrange
+        val pasted = "IBAN: IR82-0540-1026-8002-0817-9090-02"
 
+        // Act
+        val edit = IbanMask.apply("", pasted, 42)
+
+        // Assert
         assertEquals(grouped, edit.text)
     }
 
     @Test
     fun keepsAnInvalidPasteEditable() {
-        val edit = IbanMask.apply("", "not-an-iban", 11)
+        // Arrange
+        val pasted = "not-an-iban"
 
+        // Act
+        val edit = IbanMask.apply("", pasted, 11)
+
+        // Assert
         assertEquals("NO", edit.text)
         assertEquals(IbanMask.PATTERN.substring(2), edit.remainder)
-        assertEquals("IR8254-01", IbanMask.apply("IR82O540", "IR82O5401", 9).text)
+        // Act
+        val letterInNumber = IbanMask.apply("IR82O540", "IR82O5401", 9)
+
+        // Assert
+        assertEquals("IR8254-01", letterInNumber.text)
     }
 
     @Test
     fun ignoresADigitInTheCountryCodeAndALetterInTheNumber() {
+        // Arrange
+        // Act
+        // Assert
         assertEquals("", IbanMask.apply("", "8", 1).text)
         assertEquals("IR", IbanMask.apply("IR", "IRA", 3).text)
     }
 
     @Test
     fun backspaceOnAHyphenDeletesThePrecedingDigit() {
-        val edit = IbanMask.apply("IR8205-4010", "IR82054010", 6)
+        // Arrange
+        val previous = "IR8205-4010"
+        val typed = "IR82054010"
 
+        // Act
+        val edit = IbanMask.apply(previous, typed, 6)
+
+        // Assert
         assertEquals("IR8204-010", edit.text)
         assertEquals(5, edit.cursor)
     }
 
 	@Test
 	fun keepsTheCaretWhenADigitIsInsertedInTheMiddle() {
-		val edit = IbanMask.apply("IR8205-40", "IR98205-40", 3)
+		// Arrange
+		val previous = "IR8205-40"
+		val typed = "IR98205-40"
 
+		// Act
+		val edit = IbanMask.apply(previous, typed, 3)
+
+		// Assert
 		assertEquals("IR9820-540", edit.text)
 		assertEquals(3, edit.cursor)
 	}
 
 	@Test
 	fun leftArrowStopsBeforeAHyphen() {
+		// Arrange
 		val text = "IR8205-"
 
+		// Act
 		val before = IbanMask.apply(text, text, 6)
 		val after = IbanMask.apply(text, text, 7)
 
+		// Assert
 		assertEquals(text, before.text)
 		assertEquals(6, before.cursor)
 		assertEquals(text, after.text)
 		assertEquals(7, after.cursor)
 
+		// Arrange
 		val longer = "IR8205-4010-2"
-		assertEquals(6, IbanMask.apply(longer, longer, 6).cursor)
-		assertEquals(11, IbanMask.apply(longer, longer, 11).cursor)
+
+		// Act
+		val atHyphen = IbanMask.apply(longer, longer, 6)
+		val atLaterHyphen = IbanMask.apply(longer, longer, 11)
+
+		// Assert
+		assertEquals(6, atHyphen.cursor)
+		assertEquals(11, atLaterHyphen.cursor)
 	}
 
     @Test
     fun dropsDigitsBeyondThePattern() {
-        val edit = IbanMask.apply(grouped, grouped + "99", grouped.length + 2)
+        // Arrange
+        val typed = grouped + "99"
 
+        // Act
+        val edit = IbanMask.apply(grouped, typed, grouped.length + 2)
+
+        // Assert
         assertEquals(grouped, edit.text)
         assertTrue(edit.remainder.isEmpty())
     }

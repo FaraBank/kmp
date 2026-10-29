@@ -7,14 +7,32 @@ import kotlin.test.assertNull
 class CountryFlagTest {
     @Test
     fun buildsAFlagFromTheCountryCode() {
-        assertEquals("\uD83C\uDDEE\uD83C\uDDF7", countryFlag("ir8205"))
-        assertEquals(countryFlag("IR"), countryFlag("IR82-05"))
+        // Arrange
+        val fromDigits = "ir8205"
+        val letters = "IR"
+        val grouped = "IR82-05"
+
+        // Act
+        val flag = countryFlag(fromDigits)
+        val fromLetters = countryFlag(letters)
+        val fromGrouped = countryFlag(grouped)
+
+        // Assert
+        assertEquals("\uD83C\uDDEE\uD83C\uDDF7", flag)
+        assertEquals(fromLetters, fromGrouped)
     }
 
     @Test
     fun waitsForTwoLetters() {
-        assertNull(countryFlag(""))
-        assertNull(countryFlag("I"))
-        assertNull(countryFlag("8R"))
+        // Arrange
+        val codes = listOf("", "I", "8R")
+
+        codes.forEach { code ->
+            // Act
+            val flag = countryFlag(code)
+
+            // Assert
+            assertNull(flag)
+        }
     }
 }

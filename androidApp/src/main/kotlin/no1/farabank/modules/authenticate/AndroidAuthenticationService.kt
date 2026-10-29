@@ -199,7 +199,7 @@ class AndroidAuthenticationService(
 					) {
 						if (ex != null) {
 							if (continuation.isActive) {
-								val failure = if (ex.invalidGrant()) {
+								val failure = if (isInvalidGrant(ex)) {
 									RefreshRejectedException(ex.code, ex)
 								} else {
 									Log.e(AUTH_TAG, "Token refresh failed", ex)
@@ -323,11 +323,11 @@ class AndroidAuthenticationService(
 			connectionBuilder
 		)
 	}
-}
 
-private fun AuthorizationException.invalidGrant(): Boolean {
-	return type == AuthorizationException.TYPE_OAUTH_TOKEN_ERROR &&
-		code == AuthorizationException.TokenRequestErrors.INVALID_GRANT.code
+	private fun isInvalidGrant(exception: AuthorizationException): Boolean {
+		return exception.type == AuthorizationException.TYPE_OAUTH_TOKEN_ERROR &&
+			exception.code == AuthorizationException.TokenRequestErrors.INVALID_GRANT.code
+	}
 }
 
 private class RefreshRejectedException(

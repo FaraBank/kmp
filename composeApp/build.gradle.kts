@@ -166,6 +166,7 @@ kotlin {
 			implementation(libs.koin.compose.viewmodel)
 			implementation(libs.sqldelight.primitive.adapters)
 			implementation(libs.sqldelight.coroutines.extensions)
+			implementation(libs.sqldelight.async.extensions)
 			implementation(libs.kotlinx.datetime)
 
 			implementation(libs.kotlinx.coroutines.core)
@@ -230,6 +231,7 @@ sqldelight {
 	databases {
 		create("Database") {
 			packageName.set("no1.farabank.database")
+			generateAsync = true
 		}
 	}
 }

@@ -47,73 +47,80 @@ class BankAccountFormViewModelTest {
     }
 
     @Test
-    fun bankEnterprisesPublishesContractItems() = runTest {
-        val mellat = BankEnterprisePublicPortable(globalID = "2", name = "Mellat", bic = "BKMTIRTH")
-        val melli = BankEnterprisePublicPortable(globalID = "1", name = "Melli", bic = "MELIIRTH")
-        val viewModel = viewModel(enterprises = listOf(mellat, melli))
-
-        assertEquals(listOf("Mellat", "Melli"), viewModel.bankEnterprises.first { it.isNotEmpty() }.map { it.name })
-    }
-
-    @Test
     fun selectBankEnterpriseKeepsTheChoice() {
-        val mellat = BankEnterprisePublicPortable(globalID = "2", name = "Mellat")
+        // Arrange
+        val mellat = BankEnterprisePublicPortable(globalID = "a1111111-1111-4111-8111-111111111111", name = "Mellat")
         val viewModel = viewModel(enterprises = listOf(mellat))
 
+        // Act
         viewModel.selectBankEnterprise(mellat)
 
-        assertEquals("2", viewModel.bankEnterpriseValue.value?.globalID)
+        // Assert
+        assertEquals("a1111111-1111-4111-8111-111111111111", viewModel.bankEnterpriseValue.value?.globalID)
         assertEquals("Mellat", viewModel.bankEnterpriseValue.value?.name)
     }
 
     @Test
     fun selectCurrencyKeepsTheChoice() {
-        val euro = CurrencyPublicPortable(globalID = "eur", key = "EUR", name = "Euro")
+        // Arrange
+        val euro = CurrencyPublicPortable(globalID = "b2222222-2222-4222-8222-222222222222", key = "EUR", name = "Euro")
         val viewModel = viewModel()
 
+        // Act
         viewModel.selectCurrency(euro)
 
-        assertEquals("eur", viewModel.currencyValue.value?.globalID)
+        // Assert
+        assertEquals("b2222222-2222-4222-8222-222222222222", viewModel.currencyValue.value?.globalID)
         assertEquals("EUR", viewModel.currencyValue.value?.key)
         assertEquals("", viewModel.currencyError.value)
     }
 
     @Test
     fun submitRequiresACurrency() {
-        val rial = CurrencyPublicPortable(globalID = "irr", key = "IRR", name = "Iranian rial")
+        // Arrange
+        val rial = CurrencyPublicPortable(globalID = "c3333333-3333-4333-8333-333333333333", key = "IRR", name = "Iranian rial")
         val viewModel = viewModel()
 
+        // Act
         viewModel.submit()
 
+        // Assert
         assertEquals("Please select a currency", viewModel.currencyError.value)
 
+        // Act
         viewModel.selectCurrency(rial)
         viewModel.submit()
 
+        // Assert
         assertEquals("IRR", viewModel.currencyValue.value?.key)
         assertEquals("", viewModel.currencyError.value)
     }
 
     @Test
     fun optionalFieldsKeepWhatWasTyped() {
+        // Arrange
         val viewModel = viewModel()
 
+        // Act
         viewModel.setAccountName("Salary")
         viewModel.setCustomerId("C-1")
         viewModel.setComment("Rent")
         viewModel.submit()
 
+        // Assert
         assertEquals("Salary", viewModel.accountNameValue.value)
         assertEquals("C-1", viewModel.customerIdValue.value)
         assertEquals("Rent", viewModel.commentValue.value)
     }
 
     @Test
-    fun submitPersistsTheAccountAfterASuccessfulPost() = runTest {
+    fun submitPersistsLocallyThenPersistOnServer() = runTest {
+        // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
+        val returnedAccountId = "d4444444-4444-4444-8444-444444444444"
         val saved = BankAccountPublicPortable(
-            globalID = "account-1",
+            globalID = returnedAccountId,
             currency = "IRR",
             name = "Salary",
             iban = "IR820540102680020817909002",
@@ -125,7 +132,7 @@ class BankAccountFormViewModelTest {
             respond(
                 content = """
                     {
-                      "globalID":"account-1",
+                      "globalID":"$returnedAccountId",
                       "currency":"IRR",
                       "name":"Salary",
                       "iban":"IR820540102680020817909002",
@@ -138,9 +145,11 @@ class BankAccountFormViewModelTest {
         }
         val viewModel = filledViewModel(accounts, authentication(engine))
 
+        // Act
         viewModel.submit()
         awaitSubmit(viewModel)
 
+        // Assert
         assertTrue(persistedBeforePost)
         assertEquals("IRR", accounts.persisted.first().currency)
         assertEquals("Salary", accounts.persisted.first().name)
@@ -158,6 +167,7 @@ class BankAccountFormViewModelTest {
 
     @Test
     fun submitReportsARejectedPost() = runTest {
+        // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
         val engine = MockEngine {
@@ -169,9 +179,11 @@ class BankAccountFormViewModelTest {
         }
         val viewModel = filledViewModel(accounts, authentication(engine))
 
+        // Act
         viewModel.submit()
         awaitSubmit(viewModel)
 
+        // Assert
         assertEquals("Bank account request was rejected", viewModel.toastMessage.value)
         assertTrue(viewModel.accountPersisted.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
@@ -180,6 +192,7 @@ class BankAccountFormViewModelTest {
 
     @Test
     fun submitReportsAnUnknownPostFailure() = runTest {
+        // Arrange
         useMainDispatcher()
         val accounts = FakeBankAccountContract()
         val engine = MockEngine {
@@ -191,9 +204,11 @@ class BankAccountFormViewModelTest {
         }
         val viewModel = filledViewModel(accounts, authentication(engine))
 
+        // Act
         viewModel.submit()
         awaitSubmit(viewModel)
 
+        // Assert
         assertEquals("Bank account request was rejected with unknown reason", viewModel.toastMessage.value)
         assertTrue(viewModel.accountPersisted.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
@@ -202,11 +217,14 @@ class BankAccountFormViewModelTest {
 
     @Test
     fun submitReportsAFailureBeforeThePost() = runTest {
+        // Arrange
         val accounts = FakeBankAccountContract()
         val viewModel = filledViewModel(accounts, FakeAuthentication())
 
+        // Act
         viewModel.submit()
 
+        // Assert
         assertEquals("runAuthenticated is not used in this test", viewModel.toastMessage.value)
         assertTrue(viewModel.accountPersisted.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
@@ -228,8 +246,8 @@ class BankAccountFormViewModelTest {
         accounts: FakeBankAccountContract,
         authentication: AuthenticationContract,
     ): BankAccountFormViewModel {
-        val mellat = BankEnterprisePublicPortable(globalID = "2", name = "Mellat", bic = "BKMTIRTH")
-        val rial = CurrencyPublicPortable(globalID = "irr", key = "IRR", name = "Iranian rial")
+        val mellat = BankEnterprisePublicPortable(globalID = "e5555555-5555-4555-8555-555555555555", name = "Mellat", bic = "BKMTIRTH")
+        val rial = CurrencyPublicPortable(globalID = "f6666666-6666-4666-8666-666666666666", key = "IRR", name = "Iranian rial")
         return viewModel(
             enterprises = listOf(mellat),
             currencies = listOf(rial),

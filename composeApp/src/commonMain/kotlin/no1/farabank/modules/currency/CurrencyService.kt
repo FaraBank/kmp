@@ -1,5 +1,6 @@
 package no1.farabank.modules.currency
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import kotlinx.coroutines.CancellationException
@@ -16,7 +17,7 @@ import kotlin.time.Clock
 
 class CurrencyService(private val currencyQueries: CurrencyQueries, private val authentication: AuthenticationContract) : CurrencyContract {
 	override suspend fun databaseItems(): List<CurrencyPublicPortable> {
-		return currencyQueries.list().executeAsList().map { it.portable() }
+		return currencyQueries.list().awaitAsList().map { it.portable() }
 	}
 
 	override suspend fun remoteItems(): List<CurrencyPublicPortable> {
@@ -48,7 +49,7 @@ class CurrencyService(private val currencyQueries: CurrencyQueries, private val 
 		sync(remoteItems)
 	}
 
-	private fun sync(remoteItems: List<CurrencyPublicPortable>) {
+	private suspend fun sync(remoteItems: List<CurrencyPublicPortable>) {
 		val now = Clock.System.now().toEpochMilliseconds()
 		for ((flag, globalID, key, name, orderIndex, symbol) in remoteItems) {
 			currencyQueries.upsertItem(

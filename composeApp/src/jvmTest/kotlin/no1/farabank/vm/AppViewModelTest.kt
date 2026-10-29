@@ -31,78 +31,111 @@ class AppViewModelTest {
 
     @Test
     fun startsFromTheAuthenticationProviderState() {
+        // Arrange
         val authenticated = authenticatedSession()
         val viewModel = AppViewModel(FakeAuthentication(initialState = authenticated))
 
-        assertEquals(authenticated, viewModel.sessionState.value)
+        // Act
+        val session = viewModel.sessionState.value
+
+        // Assert
+        assertEquals(authenticated, session)
     }
 
     @Test
     fun checkStateReadsTheLatestProviderState() {
+        // Arrange
         val auth = FakeAuthentication()
         val viewModel = AppViewModel(auth)
         val authenticated = authenticatedSession()
-
         auth.session = authenticated
+
+        // Act
         viewModel.checkState()
 
+        // Assert
         assertEquals(authenticated, viewModel.sessionState.value)
     }
 
     @Test
     fun loginPublishesTheAuthenticatedSession() {
+        // Arrange
         val authenticated = authenticatedSession()
         val auth = FakeAuthentication(loggedInState = authenticated)
         val viewModel = AppViewModel(auth)
 
+        // Act
         viewModel.login()
 
+        // Assert
         assertEquals(1, auth.loginCount)
         assertEquals(authenticated, viewModel.sessionState.value)
     }
 
     @Test
     fun loginDisablesTheButtonUntilThePromptFinishes() {
+        // Arrange
         val auth = GateAuthentication()
         val viewModel = AppViewModel(auth)
 
+        // Act
         viewModel.login()
 
+        // Assert
         assertEquals(true, viewModel.loginInProgress.value)
+        // Act
         viewModel.login()
+
+        // Assert
         assertEquals(1, auth.loginCount)
 
+        // Arrange
         val authenticated = authenticatedSession()
+
+        // Act
         auth.release.complete(authenticated)
 
+        // Assert
         assertEquals(true, viewModel.loginInProgress.value)
         assertEquals(authenticated, viewModel.sessionState.value)
 
+        // Act
         viewModel.logout()
+
+        // Assert
         assertEquals(false, viewModel.loginInProgress.value)
     }
 
     @Test
     fun cancelledLoginEnablesTheButton() {
+        // Arrange
         val auth = GateAuthentication(failWith = IllegalStateException("cancelled"))
         val viewModel = AppViewModel(auth)
 
+        // Act
         viewModel.login()
+
+        // Assert
         assertEquals(true, viewModel.loginInProgress.value)
 
+        // Act
         auth.release.complete(SessionState.Unauthenticated)
 
+        // Assert
         assertEquals(false, viewModel.loginInProgress.value)
         assertIs<SessionState.Unauthenticated>(viewModel.sessionState.value)
     }
 
     @Test
     fun logoutClearsTheSession() {
+        // Arrange
         val auth = FakeAuthentication(initialState = authenticatedSession())
         val viewModel = AppViewModel(auth)
 
+        // Act
         viewModel.logout()
 
+        // Assert
         assertEquals(1, auth.logoutCount)
         assertIs<SessionState.Unauthenticated>(viewModel.sessionState.value)
     }

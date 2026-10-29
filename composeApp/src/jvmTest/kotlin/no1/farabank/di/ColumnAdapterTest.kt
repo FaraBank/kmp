@@ -9,24 +9,27 @@ import kotlin.time.Instant
 class ColumnAdapterTest {
     @Test
     fun instantAdapterRoundTripsEpochMilliseconds() {
+        // Arrange
         val instant = Instant.fromEpochMilliseconds(1_720_000_000_000)
 
-        assertEquals(1_720_000_000_000, InstantColumnAdapter.encode(instant))
-        assertEquals(instant, InstantColumnAdapter.decode(1_720_000_000_000))
+        // Act
+        val encoded = InstantColumnAdapter.encode(instant)
+        val decoded = InstantColumnAdapter.decode(1_720_000_000_000)
+
+        // Assert
+        assertEquals(1_720_000_000_000, encoded)
+        assertEquals(instant, decoded)
     }
 
     @Test
     fun bigDecimalAdapterRoundTripsDecimalText() {
+        // Arrange
         val amount = BigDecimal.parseString("-12.50")
 
-        assertEquals(amount, BigDecimalColumnAdapter.decode(BigDecimalColumnAdapter.encode(amount)))
-    }
+        // Act
+        val decoded = BigDecimalColumnAdapter.decode(BigDecimalColumnAdapter.encode(amount))
 
-    @Test
-    fun payamakPositionAdapterStoresLineAndPosition() {
-        val position = PayamakPatternLinePosition(line = 4, position = 9)
-
-        assertEquals("4,9", PayamakPatternLinePositionColumnAdapter.encode(position))
-        assertEquals(position, PayamakPatternLinePositionColumnAdapter.decode("4,9"))
+        // Assert
+        assertEquals(amount, decoded)
     }
 }

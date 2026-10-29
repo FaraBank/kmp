@@ -71,28 +71,35 @@ class ScreensTest {
 
     @Test
     fun loadingScreenShowsTheSessionCheckMessage() = runComposeUiTest {
+        // Arrange
+        // Act
         setContent {
             LoadingScreen()
         }
 
+        // Assert
         onNodeWithText("Checking if you are logged in or not...").assertIsDisplayed()
     }
 
     @Test
     fun loginButtonStartsAuthentication() = runComposeUiTest {
+        // Arrange
         val auth = FakeAuthentication()
         val viewModel = AppViewModel(auth)
         setContent {
             AuthenticateScreen(viewModel)
         }
 
+        // Act
         onNodeWithText("Login or Register").performClick()
 
+        // Assert
         assertEquals(1, auth.loginCount)
     }
 
     @Test
     fun bankAccountFormShowsTheBankField() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -102,26 +109,33 @@ class ScreensTest {
             }
         }
 
+        // Assert
         onNodeWithText("Bank *").assertIsDisplayed()
         onNodeWithText("Currency *").assertIsDisplayed()
         onNodeWithText("IBAN *").assertIsDisplayed()
         onNodeWithText("Optional details").assertIsDisplayed()
         onAllNodesWithText("Name").assertCountEquals(0)
 
+        // Act
         onNodeWithText("Submit").performClick()
+
+        // Assert
         onNodeWithText("Please select a bank enterprise").assertIsDisplayed()
 
+        // Act
         onNodeWithTag("bank-enterprise").performClick()
         waitForIdle()
         onNodeWithText("Mellat").performClick()
         waitForIdle()
 
+        // Assert
         onAllNodesWithText("Please select a bank enterprise").assertCountEquals(0)
         onNodeWithText("Mellat").assertIsDisplayed()
     }
 
     @Test
     fun optionalDetailsOpenWhenRequested() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -131,19 +145,24 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithTag("optional-details").performClick()
         waitForIdle()
+
+        // Assert
         onNodeWithText("Account Name").assertIsDisplayed()
         onNodeWithText("Holder Name").assertIsDisplayed()
         onNodeWithText("Customer ID").assertIsDisplayed()
         onNodeWithText("Comment").assertIsDisplayed()
         onNodeWithText("Balance").assertIsDisplayed()
 
+        // Act
         onNodeWithTag("account-name").performTextInput("Salary")
         onNodeWithTag("holder-name").performTextInput("Ada")
         onNodeWithTag("customer-id").performTextInput("C-1")
         onNodeWithTag("comment").performTextInput("Rent")
 
+        // Assert
         onNodeWithTag("account-name").assertTextEquals("Account Name", "Salary")
         onNodeWithTag("holder-name").assertTextEquals("Holder Name", "Ada")
         onNodeWithTag("customer-id").assertTextEquals("Customer ID", "C-1")
@@ -152,6 +171,7 @@ class ScreensTest {
 
     @Test
     fun balanceEntryGroupsDigitsAndConvertsNonEnglishNumbers() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -161,15 +181,18 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithTag("optional-details").performClick()
         waitForIdle()
         onNodeWithTag("balance").performTextInput("۱۲۳۴٫۵")
 
+        // Assert
         onNodeWithTag("balance").assertTextEquals("Balance", "1,234.5")
     }
 
     @Test
     fun currencyPickerSearchesAndSelectsACurrency() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -179,36 +202,51 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithText("Submit").performClick()
+
+        // Assert
         onNodeWithText("Please select a currency").assertIsDisplayed()
 
+        // Act
         onNodeWithTag("currency").performClick()
         waitForIdle()
+
+        // Assert
         onNodeWithText(rial.listLabel()).assertIsDisplayed()
         onNodeWithText(dollar.listLabel()).assertIsDisplayed()
         onNodeWithText(euro.listLabel()).assertIsDisplayed()
         onNodeWithText(pound.listLabel()).assertIsDisplayed()
 
+        // Act
         onNodeWithTag("currency-search").performTextInput("GBP")
+
+        // Assert
         onNodeWithText(pound.listLabel()).assertIsDisplayed()
         onAllNodesWithText(euro.listLabel()).assertCountEquals(0)
 
+        // Act
         onNodeWithText(pound.listLabel()).performClick()
         waitForIdle()
 
+        // Assert
         onAllNodesWithText("Choose a currency").assertCountEquals(0)
         onAllNodesWithText("Please select a currency").assertCountEquals(0)
         onNodeWithText(pound.fieldLabel()).assertIsDisplayed()
         onAllNodesWithText(euro.listLabel()).assertCountEquals(0)
         onNodeWithTag("currency-flag").assertTextEquals("GB")
 
+        // Act
         onNodeWithTag("optional-details").performClick()
         waitForIdle()
+
+        // Assert
         onNodeWithTag("balance-symbol").assertTextEquals("P")
     }
 
     @Test
     fun ibanEntryFormatsTypedText() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -218,14 +256,17 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithTag("iban").performTextInput("ir8205")
 
+        // Assert
         onNodeWithTag("iban").assertTextEquals("IBAN *", "IR8205-5678-9012-3456-7890-1234")
         onNodeWithTag("iban-flag").assertTextEquals(countryFlag("IR")!!)
     }
 
     @Test
     fun ibanEntryChecksTheValueWhenFocusLeaves() = runComposeUiTest {
+        // Arrange
         setContent {
             WithTestOwners {
                 var text by remember { mutableStateOf("") }
@@ -245,22 +286,33 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithTag("iban").performClick()
         onNodeWithTag("away").performClick()
+
+        // Assert
         onNodeWithText("IBAN needed").assertIsDisplayed()
 
+        // Act
         onNodeWithTag("iban").performTextInput("IR")
         onNodeWithTag("away").performClick()
+
+        // Assert
         onNodeWithText(IbanMask.PATTERN).assertIsDisplayed()
 
+        // Act
         onNodeWithTag("iban").performTextReplacement("ir820540102680020817909002")
         onNodeWithTag("away").performClick()
+
+        // Assert
         onAllNodesWithText("IBAN needed").assertCountEquals(0)
         onAllNodesWithText(IbanMask.PATTERN).assertCountEquals(0)
     }
 
     @Test
     fun ibanEntryShowsTheSubmitError() = runComposeUiTest {
+        // Arrange
+        // Act
         setContent {
             WithTestOwners {
                 IbanEntry(
@@ -272,12 +324,14 @@ class ScreensTest {
             }
         }
 
+        // Assert
         onNodeWithText("Enter a supported IBAN.").assertIsDisplayed()
         onAllNodesWithText("IBAN needed").assertCountEquals(0)
     }
 
     @Test
     fun bankEnterprisePickerSearchesAndSelectsABank() = runComposeUiTest {
+        // Arrange
         startKoin {
             modules(module { viewModel { bankAccountFormViewModel() } })
         }
@@ -287,18 +341,26 @@ class ScreensTest {
             }
         }
 
+        // Act
         onNodeWithTag("bank-enterprise").performClick()
         waitForIdle()
+
+        // Assert
         onNodeWithText("Mellat").assertIsDisplayed()
         onNodeWithText("Melli").assertIsDisplayed()
 
+        // Act
         onNodeWithTag("bank-search").performTextInput("BKMT")
+
+        // Assert
         onNodeWithText("Mellat").assertIsDisplayed()
         onAllNodesWithText("Melli").assertCountEquals(0)
 
+        // Act
         onNodeWithText("Mellat").performClick()
         waitForIdle()
 
+        // Assert
         onAllNodesWithText("Choose a bank").assertCountEquals(0)
         onNodeWithText("Mellat").assertIsDisplayed()
         onAllNodesWithText("Melli").assertCountEquals(0)
@@ -306,6 +368,8 @@ class ScreensTest {
 
     @Test
     fun localizedContentFollowsTheConfiguredLayoutDirection() = runComposeUiTest {
+        // Arrange
+        // Act
         setContent {
             LocalizedContent {
                 Text(
@@ -315,6 +379,7 @@ class ScreensTest {
             }
         }
 
+        // Assert
         onNodeWithTag("direction").assertTextEquals("Ltr")
     }
 
@@ -323,8 +388,8 @@ class ScreensTest {
             FakeBankAccountContract(),
             FakeBankEnterpriseContract(
                 listOf(
-                    BankEnterprisePublicPortable(globalID = "2", name = "Melli", bic = "MELIIRTH"),
-                    BankEnterprisePublicPortable(globalID = "1", name = "Mellat", bic = "BKMTIRTH"),
+                    BankEnterprisePublicPortable(globalID = "11111111-1111-4111-8111-111111111111", name = "Melli", bic = "MELIIRTH"),
+                    BankEnterprisePublicPortable(globalID = "22222222-2222-4222-8222-222222222222", name = "Mellat", bic = "BKMTIRTH"),
                 ),
             ),
             FakeCurrencyContract(listOf(rial, dollar, euro, pound)),
@@ -337,9 +402,9 @@ class ScreensTest {
     private fun CurrencyPublicPortable.fieldLabel(): String = "$symbol $key $name"
 
     private companion object {
-        val rial = CurrencyPublicPortable(globalID = "irr", symbol = "Rl", flag = "IR", key = "IRR", name = "Iranian rial", orderIndex = 0)
-        val dollar = CurrencyPublicPortable(globalID = "usd", symbol = "$", flag = "US", key = "USD", name = "US dollar", orderIndex = 1)
-        val euro = CurrencyPublicPortable(globalID = "eur", symbol = "E", flag = "EU", key = "EUR", name = "Euro", orderIndex = 2)
-        val pound = CurrencyPublicPortable(globalID = "gbp", symbol = "P", flag = "GB", key = "GBP", name = "Pound sterling", orderIndex = 3)
+        val rial = CurrencyPublicPortable(globalID = "33333333-3333-4333-8333-333333333333", symbol = "Rl", flag = "IR", key = "IRR", name = "Iranian rial", orderIndex = 0)
+        val dollar = CurrencyPublicPortable(globalID = "44444444-4444-4444-8444-444444444444", symbol = "$", flag = "US", key = "USD", name = "US dollar", orderIndex = 1)
+        val euro = CurrencyPublicPortable(globalID = "55555555-5555-4555-8555-555555555555", symbol = "E", flag = "EU", key = "EUR", name = "Euro", orderIndex = 2)
+        val pound = CurrencyPublicPortable(globalID = "66666666-6666-4666-8666-666666666666", symbol = "P", flag = "GB", key = "GBP", name = "Pound sterling", orderIndex = 3)
     }
 }

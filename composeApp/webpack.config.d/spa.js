@@ -12,6 +12,16 @@ config.devServer.allowedHosts = "all";
 config.devServer.headers = {
 	"Cache-Control": "no-store",
 };
+// Port 0 means "use the page port". https://macweb.farabank.app has none, so the
+// live-reload socket stays wss://macweb.farabank.app/ws instead of :8080.
+config.devServer.client = Object.assign({}, config.devServer.client, {
+	webSocketURL: {
+		protocol: "auto:",
+		hostname: "0.0.0.0",
+		port: 0,
+		pathname: "/ws",
+	},
+});
 
 config.devServer.setupMiddlewares = (middlewares) => {
 	const path = require("path");

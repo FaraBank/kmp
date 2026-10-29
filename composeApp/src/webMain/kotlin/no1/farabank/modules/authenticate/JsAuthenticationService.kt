@@ -10,11 +10,17 @@ import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationTokens
+import no1.farabank.modules.authentication.ExpirableToken
 import io.ktor.client.engine.js.Js
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -22,6 +28,7 @@ import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Uint8Array
 import org.w3c.dom.url.URLSearchParams
 import org.w3c.fetch.Response
+import kotlin.time.Clock
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.Promise
@@ -57,6 +64,12 @@ const val USER_KEY = "USER"
 const val REQ_STATE_KEY = "oauth_state"
 const val PKCE_VERIFIER_KEY = "oauth_code_verifier"
 
+// Refresh a little early so a request does not leave with a token that expires in flight.
+private const val ACCESS_TOKEN_REFRESH_SKEW_SECONDS = 60L
+
+// Keycloak rotates refresh tokens. One refresh at a time, shared by every service instance.
+private val tokenMutex = Mutex()
+
 @Serializable
 private data class OAuthTokenResponse(
 	@SerialName("access_token") val accessToken: String,
@@ -70,13 +83,20 @@ private data class OAuthTokenResponse(
 	@SerialName("scope") val scope: String = "",
 )
 
+@Serializable
+private data class OAuthErrorResponse(val error: String? = null)
+
+private class RefreshRejectedException : IllegalStateException("Refresh token is invalid")
+
+private val jsonParser = Json { ignoreUnknownKeys = true }
+
 class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract {
 
 	override fun state(): SessionState {
 		val tokens = loadTokens()
 		val user = loadUser()
 		return if (tokens != null && user != null) {
-			SessionState.Authenticated(user, tokens.accessToken)
+			SessionState.Authenticated(user, tokens.accessToken.token)
 		} else {
 			SessionState.Unauthenticated
 		}
@@ -108,8 +128,19 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 	override suspend fun <T> runAuthenticated(
 		action: suspend (client: ClientConfiguration) -> T
 	): T {
-		val tokens = loadTokens() ?: error("Authentication required")
-		return action(authorizedClient(tokens.accessToken))
+		// Refresh is not cancelled with the caller. Keycloak rotates refresh tokens, and abandoning
+		// an in-flight refresh (or starting a second one) reuses the old token and ends the session.
+		val accessToken = try {
+			withContext(NonCancellable) {
+				tokenMutex.withLock { freshAccessToken() }
+			}
+		} catch (rejected: RefreshRejectedException) {
+			println("Refresh token rejected. Returning to login. ${rejected.message}")
+			logout()
+			login()
+			throw CancellationException("Session is not active")
+		}
+		return action(authorizedClient(accessToken))
 	}
 
 	override fun logout() {
@@ -165,6 +196,83 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
 	private fun clearUser() {
 		window.localStorage.setItem(USER_KEY, "")
+	}
+
+	private suspend fun freshAccessToken(): String {
+		val tokens = loadTokens() ?: throw RefreshRejectedException()
+		if (!tokens.accessToken.isDue()) {
+			return tokens.accessToken.token
+		}
+		if (tokens.refreshToken.token.isBlank() || tokens.refreshToken.isDue()) {
+			throw RefreshRejectedException()
+		}
+		return refreshAccessToken(tokens)
+	}
+
+	private fun ExpirableToken.isDue(): Boolean {
+		val now = Clock.System.now().toEpochMilliseconds()
+		return expires - now <= ACCESS_TOKEN_REFRESH_SKEW_SECONDS * 1000
+	}
+
+	private fun authenticationTokens(
+		response: OAuthTokenResponse,
+		previous: AuthenticationTokens? = null,
+	): AuthenticationTokens {
+		val now = Clock.System.now().toEpochMilliseconds()
+		val refreshToken = response.refreshToken
+		val idToken = response.idToken
+		return AuthenticationTokens(
+			accessToken = ExpirableToken(
+				token = response.accessToken,
+				expires = now + response.expiresIn * 1000L,
+			),
+			refreshToken = when {
+				refreshToken == null -> previous?.refreshToken ?: ExpirableToken(token = "", expires = 0L)
+				else -> ExpirableToken(
+					token = refreshToken,
+					expires = response.refreshTokenExpiresIn?.let { now + it * 1000L } ?: 0L,
+				)
+			},
+			idToken = when {
+				idToken == null -> previous?.idToken ?: ExpirableToken(token = "", expires = 0L)
+				else -> ExpirableToken(
+					token = idToken,
+					expires = now + response.expiresIn * 1000L,
+				)
+			},
+		)
+	}
+
+	private suspend fun refreshAccessToken(tokens: AuthenticationTokens): String {
+		val tokenEndpoint = "${BuildConfig.AUTH_REALM_URL.trimEnd('/')}/protocol/openid-connect/token"
+		val body = buildString {
+			append("grant_type=refresh_token")
+			append("&client_id=")
+			append(encodeURIComponent(BuildConfig.AUTH_CLIENT_ID))
+			append("&refresh_token=")
+			append(encodeURIComponent(tokens.refreshToken.token))
+		}
+		val response = fetchToken(tokenEndpoint, body).await()
+		val responseText = response.text().await().toString()
+		if (!response.ok) {
+			if (refreshWasRejected(responseText)) {
+				throw RefreshRejectedException()
+			}
+			error("Token refresh failed: $responseText")
+		}
+		val tokenResponse = Json.decodeFromString<OAuthTokenResponse>(responseText)
+		val updated = authenticationTokens(tokenResponse, tokens)
+		saveTokens(updated)
+		return updated.accessToken.token
+	}
+
+	private fun refreshWasRejected(body: String): Boolean {
+		val error = try {
+			jsonParser.decodeFromString<OAuthErrorResponse>(body).error
+		} catch (_: Exception) {
+			null
+		}
+		return isInvalidGrant(error)
 	}
 
 	private fun authorizedClient(accessToken: String): ClientConfiguration = ClientConfiguration(
@@ -241,13 +349,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 
 			val responseText = response.text().await().toString()
 			val tokenResponse = Json.decodeFromString<OAuthTokenResponse>(responseText)
-			val authTokens = AuthenticationTokens(
-				tokenResponse.accessToken,
-				tokenResponse.refreshToken ?: "",
-				tokenResponse.idToken ?: "",
-				tokenResponse.expiresIn
-			)
-			saveTokens(authTokens)
+			saveTokens(authenticationTokens(tokenResponse))
 
 			// PKCE/state values are single-use
 			window.localStorage.removeItem(PKCE_VERIFIER_KEY)
