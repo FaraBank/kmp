@@ -169,7 +169,7 @@ data class IbanEdit(
 )
 
 object IbanMask {
-	const val PATTERN = "XX1234-5678-9012-3456-7890-1234"
+	const val PATTERN = "XX0000-0000-0000-0000-0000-0000"
 
 	private const val BODY_LENGTH = 26
 
