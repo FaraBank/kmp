@@ -43,6 +43,11 @@ kotlin {
 			commonWebpackConfig {
 				outputFileName = "composeApp.js"
 			}
+			testTask {
+				useKarma {
+					useChromeHeadless()
+				}
+			}
 		}
 		binaries.executable()
 	}
@@ -51,6 +56,11 @@ kotlin {
 		browser {
 			commonWebpackConfig {
 				outputFileName = "composeApp.js"
+			}
+			testTask {
+				useKarma {
+					useChromeHeadless()
+				}
 			}
 		}
 		binaries.executable()
@@ -139,7 +149,16 @@ kotlin {
 			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
 			implementation(compose.uiTest)
 		}
+		iosTest {
+			kotlin.srcDir("src/iosTests/kotlin")
+		}
 		iosTest.dependencies {
+			implementation(kotlin("test"))
+			implementation(libs.kotlinx.coroutines.test)
+			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+			implementation(compose.uiTest)
+		}
+		webTest.dependencies {
 			implementation(kotlin("test"))
 			implementation(libs.kotlinx.coroutines.test)
 			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
@@ -238,6 +257,16 @@ sqldelight {
 		create("Database") {
 			packageName.set("no1.farabank.database")
 			generateAsync = true
+		}
+	}
+}
+
+tasks.named("wasmJsBrowserTest", org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest::class).configure {
+	val alias = layout.projectDirectory.file("karma/webpack-alias.js").asFile.absolutePath
+	doFirst {
+		val current = environment["NODE_OPTIONS"].orEmpty()
+		if (!current.contains(alias)) {
+			environment("NODE_OPTIONS", listOf("--require", alias, current).filter { it.isNotBlank() }.joinToString(" "))
 		}
 	}
 }

@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Money
@@ -155,7 +155,7 @@ fun BankAccountFormScreen(
 					TextField(
 						value = vm.commentValue.value,
 						onValueChange = vm::setComment,
-						leadingIcon = { Icon(Icons.Filled.Comment, contentDescription = null) },
+						leadingIcon = { Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = null) },
 						label = { Text(stringResource(Res.string.label_comment)) },
 						modifier = Modifier.fillMaxWidth().testTag("comment"),
 					)

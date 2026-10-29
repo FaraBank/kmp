@@ -313,7 +313,7 @@ class IosAuthenticationService(
 			try {
 				state.performActionWithFreshTokens { accessToken, _, error ->
 					if (error != null) {
-						val description = error.localizedDescription ?: "Token refresh failed"
+						val description = error.localizedDescription
 						if (continuation.isActive) {
 							val failure = if (isInvalidGrant(error)) {
 								RefreshRejectedException(error.code)

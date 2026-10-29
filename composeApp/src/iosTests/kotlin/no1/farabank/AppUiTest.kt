@@ -1,15 +1,18 @@
 package no1.farabank
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -36,6 +39,7 @@ import kotlin.test.Test
 class AppUiTest {
     @BeforeTest
     fun setUp() {
+        configureUiTestResources()
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -48,34 +52,27 @@ class AppUiTest {
     }
 
     @Test
-    fun `when the session is unauthenticated then the login screen is shown`() = runComposeUiTest {
+    fun `when the session is unauthenticated then the login screen is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication())
 
         // Act
-        setContent {
-            WithTestOwners {
-                App()
-            }
-        }
-        waitForIdle()
+        showApp()
+        waitForText("Login or Register")
 
         // Assert
         onNodeWithText("Login or Register").assertIsDisplayed()
     }
 
     @Test
-    fun `when the session is authenticated then the dashboard is shown`() = runComposeUiTest {
+    fun `when the session is authenticated then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
 
         // Act
-        setContent {
-            WithTestOwners {
-                App()
-            }
-        }
-        waitForIdle()
+        showApp()
+        waitForText("Dashboard")
+        waitForText("Add bank account")
 
         // Assert
         onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
@@ -85,19 +82,16 @@ class AppUiTest {
     }
 
     @Test
-    fun `when login succeeds then the dashboard is shown`() = runComposeUiTest {
+    fun `when login succeeds then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication())
-        setContent {
-            WithTestOwners {
-                App()
-            }
-        }
-        waitForIdle()
+        showApp()
+        waitForText("Login or Register")
 
         // Act
         onNodeWithText("Login or Register").performClick()
-        waitForIdle()
+        waitForText("Dashboard")
+        waitForText("Add bank account")
 
         // Assert
         onAllNodesWithText("Dashboard").onFirst().assertIsDisplayed()
@@ -106,19 +100,15 @@ class AppUiTest {
     }
 
     @Test
-    fun `when add bank account is pressed then the form is shown`() = runComposeUiTest {
+    fun `when add bank account is pressed then the form is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
-        setContent {
-            WithTestOwners {
-                App()
-            }
-        }
-        waitForIdle()
+        showApp()
+        waitForText("Add bank account")
 
         // Act
         onNodeWithTag("add-bank-account").performClick()
-        waitForIdle()
+        waitForText("Creating...")
 
         // Assert
         onNodeWithText("Submit").assertIsDisplayed()
@@ -127,25 +117,40 @@ class AppUiTest {
     }
 
     @Test
-    fun `when back is pressed on the form then the dashboard is shown`() = runComposeUiTest {
+    fun `when back is pressed on the form then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
+        showApp()
+        waitForText("Add bank account")
+        onNodeWithTag("add-bank-account").performClick()
+        waitForText("Creating...")
+
+        // Act
+        onNodeWithTag("navigate-back").performClick()
+        waitForText("Add bank account")
+
+        // Assert
+        onNodeWithTag("add-bank-account").assertIsDisplayed()
+        onAllNodesWithText("Submit").assertCountEquals(0)
+    }
+
+    private suspend fun ComposeUiTest.showApp() {
         setContent {
             WithTestOwners {
                 App()
             }
         }
-        waitForIdle()
-        onNodeWithTag("add-bank-account").performClick()
-        waitForIdle()
+    }
 
-        // Act
-        onNodeWithTag("navigate-back").performClick()
-        waitForIdle()
-
-        // Assert
-        onNodeWithTag("add-bank-account").assertIsDisplayed()
-        onAllNodesWithText("Submit").assertCountEquals(0)
+    private suspend fun ComposeUiTest.waitForText(text: String) {
+        val started = TimeSource.Monotonic.markNow()
+        while (onAllNodes(hasText(text)).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()) {
+            if (started.elapsedNow().inWholeMilliseconds > 5_000) {
+                throw AssertionError("Timed out waiting for \"$text\"")
+            }
+            awaitIdle()
+            delay(50)
+        }
     }
 
     private fun startApp(auth: FakeAuthentication) {
