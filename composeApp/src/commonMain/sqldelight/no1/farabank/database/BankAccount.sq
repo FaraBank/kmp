@@ -28,6 +28,10 @@ CREATE UNIQUE INDEX IX_BankAccountEntity_Iban ON BankAccountEntity (Iban);
 list:
 SELECT * FROM BankAccountEntity;
 
+byIban:
+SELECT * FROM BankAccountEntity
+WHERE Iban=:iban;
+
 upsert:
 INSERT OR REPLACE INTO BankAccountEntity (GlobalID, Updated, Currency, AccountName, HolderName, BalanceSigned, BalanceAbsolute, Number,Iban, CustomerId, Comment, BalanceLastUpdate, BankGlobalID, SyncForced)
 VALUES (:globalId, :updated, :currency, :accountName, :holderName, :balanceSigned, :balanceAbsolute, :number, :iban, :customerId, :comment, :balanceLastUpdate, :bankGlobalId, :syncForced);

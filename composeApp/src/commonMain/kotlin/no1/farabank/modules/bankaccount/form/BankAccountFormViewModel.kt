@@ -30,6 +30,8 @@ import no1.farabank.primitives.Iban
 import no1.farabank.utility.isUseful
 import org.jetbrains.compose.resources.getString
 import kotlin.uuid.Uuid
+import no1.farabank.generated.resources.iban_already_exists
+import kotlin.uuid.ExperimentalUuidApi
 
 class BankAccountFormViewModel(
 	private val bankAccountProvider: BankAccountContract,
@@ -112,15 +114,18 @@ class BankAccountFormViewModel(
 	}
 
 	fun submit() {
-		try {
-			submitEnabled.value = false
-			submitInternal()
-		} finally {
-			submitEnabled.value = true
+		viewModelScope.launch {
+			try {
+				submitEnabled.value = false
+				submitInternal()
+			} finally {
+				submitEnabled.value = true
+			}
 		}
 	}
 
-	fun submitInternal() {
+	@OptIn(ExperimentalUuidApi::class)
+	suspend fun submitInternal() {
 		submitError.value = null
 		var anyError = false;
 		if (bankEnterpriseValue.value == null) {
@@ -142,7 +147,12 @@ class BankAccountFormViewModel(
 			viewModelScope.launch { ibanError.value = getString(Res.string.iban_error) }
 			anyError = true;
 		} else {
-			ibanError.value = ""
+			if (bankAccountProvider.byIban(theIban?.value!!) != null) {
+				anyError = true
+				ibanError.value = getString(Res.string.iban_already_exists)
+			} else {
+				ibanError.value = ""
+			}
 		}
 
 		theBalance = BalanceMask.parse(balanceValue.value)?.doubleValue(false)
@@ -157,58 +167,56 @@ class BankAccountFormViewModel(
 			return
 		}
 
-		viewModelScope.launch {
-			val local = BankAccountPublicPortable(
-				balanceAbsolute = theBalance?.let { if (it < 0) -it else it },
-				balanceSigned = theBalance,
-				comment = commentValue.value.takeIf { it.isNotBlank() },
-				currency = currencyValue.value?.key,
-				customerID = customerIdValue.value.takeIf { it.isNotBlank() },
-				globalID = bankAccountValue.value?.globalID ?: Uuid.random().toString(),
-				iban = theIban!!.value,
-				name = accountNameValue.value.takeIf { it.isNotBlank() },
-				syncForced = true,
-			)
-			val bankGlobalId = bankEnterpriseValue.value?.globalID
-			val holderName = holderNameValue.value.takeIf { it.isNotBlank() }
-			bankAccountProvider.persist(local, bankGlobalId, holderName)
-			bankAccountValue.value = local
-			try {
-				authenticationProvider.runAuthenticated { configuration ->
-					val api = BankAccountsPublicClient(configuration)
-					when (val result = api.postV1PublicBankAccounts(
-						BankAccountPublicInput(
-							bankGlobalId,
-							local.currency,
-							local.customerID,
-							local.globalID,
-							local.iban,
-							local.name,
-						)
-					)) {
-						is BankAccountsPublicClient.PostV1PublicBankAccountsResponseSuccess -> {
-							val saved = result.body.withLocalFallback(local).copy(syncForced = false)
-							bankAccountProvider.persist(saved, bankGlobalId, holderName)
-							bankAccountValue.value = saved
-						}
+		val local = BankAccountPublicPortable(
+			balanceAbsolute = theBalance?.let { if (it < 0) -it else it },
+			balanceSigned = theBalance,
+			comment = commentValue.value.takeIf { it.isNotBlank() },
+			currency = currencyValue.value?.key,
+			customerID = customerIdValue.value.takeIf { it.isNotBlank() },
+			globalID = bankAccountValue.value?.globalID ?: Uuid.random().toString(),
+			iban = theIban!!.value,
+			name = accountNameValue.value.takeIf { it.isNotBlank() },
+			syncForced = true,
+		)
+		val bankGlobalId = bankEnterpriseValue.value?.globalID
+		val holderName = holderNameValue.value.takeIf { it.isNotBlank() }
+		bankAccountProvider.persist(local, bankGlobalId, holderName)
+		bankAccountValue.value = local
+		try {
+			authenticationProvider.runAuthenticated { configuration ->
+				val api = BankAccountsPublicClient(configuration)
+				when (val result = api.postV1PublicBankAccounts(
+					BankAccountPublicInput(
+						bankGlobalId,
+						local.currency,
+						local.customerID,
+						local.globalID,
+						local.iban,
+						local.name,
+					)
+				)) {
+					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseSuccess -> {
+						val saved = result.body.withLocalFallback(local).copy(syncForced = false)
+						bankAccountProvider.persist(saved, bankGlobalId, holderName)
+						bankAccountValue.value = saved
+					}
 
-						is BankAccountsPublicClient.PostV1PublicBankAccountsResponseFailure -> {
-							toastMessage.value = getString(Res.string.bank_account_form_submit_failed)
-						}
+					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseFailure -> {
+						toastMessage.value = getString(Res.string.bank_account_form_submit_failed)
+					}
 
-						is BankAccountsPublicClient.PostV1PublicBankAccountsResponseUnknownFailure -> {
-							toastMessage.value = getString(Res.string.bank_account_form_submit_failed_without_known_reason)
-						}
+					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseUnknownFailure -> {
+						toastMessage.value = getString(Res.string.bank_account_form_submit_failed_without_known_reason)
 					}
 				}
-				accountPersisted.value = true
-			} catch (cancelled: CancellationException) {
-				throw cancelled
-			} catch (failure: Exception) {
-				toastMessage.value = failure.message?.takeIf { it.isNotBlank() }
-					?: getString(Res.string.bank_account_form_submit_exceptioned)
-				accountPersisted.value = true
 			}
+			accountPersisted.value = true
+		} catch (cancelled: CancellationException) {
+			throw cancelled
+		} catch (failure: Exception) {
+			toastMessage.value = failure.message?.takeIf { it.isNotBlank() }
+				?: getString(Res.string.bank_account_form_submit_exceptioned)
+			accountPersisted.value = true
 		}
 	}
 }

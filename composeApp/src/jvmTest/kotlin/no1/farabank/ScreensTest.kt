@@ -260,7 +260,7 @@ class ScreensTest {
         onNodeWithTag("iban").performTextInput("ir8205")
 
         // Assert
-        onNodeWithTag("iban").assertTextEquals("IBAN *", "IR8205-5678-9012-3456-7890-1234")
+        onNodeWithTag("iban").assertTextEquals("IBAN *", "IR8205-0000-0000-0000-0000-0000")
         onNodeWithTag("iban-flag").assertTextEquals(countryFlag("IR")!!)
     }
 

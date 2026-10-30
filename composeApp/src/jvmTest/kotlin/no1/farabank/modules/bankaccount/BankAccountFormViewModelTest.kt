@@ -230,6 +230,34 @@ class BankAccountFormViewModelTest {
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
     }
 
+    @Test
+    fun `when a bank account with the same IBAN already exists, then submit does not create another`() = runTest {
+        // Arrange
+        useMainDispatcher()
+        val accounts = FakeBankAccountContract()
+        val iban = "IR820540102680020817909002"
+        val existingId = "a7777777-7777-4777-8777-777777777777"
+        accounts.persist(
+            BankAccountPublicPortable(
+                globalID = existingId,
+                currency = "IRR",
+                iban = iban,
+                name = "Existing",
+            ),
+        )
+        val viewModel = filledViewModel(accounts, FakeAuthentication())
+
+        // Act
+        viewModel.submitInternal()
+
+        // Assert
+        assertEquals("There is already a bank account with this IBAN", viewModel.ibanError.value)
+        assertEquals(false, viewModel.accountPersisted.value)
+        assertEquals(existingId, accounts.persisted.single().globalID)
+        assertEquals("Existing", accounts.persisted.single().name)
+        assertEquals(iban, accounts.persisted.single().iban)
+    }
+
     private fun TestScope.useMainDispatcher() {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
     }

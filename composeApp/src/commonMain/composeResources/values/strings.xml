@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <resources>
-    <string name="app_name">FaraBank+</string>
+    <string name="app_name">FaraBank(KMP)</string>
     <string name="login_or_register">Login or Register</string>
     <string name="checking_session">Checking if you are logged in or not...</string>
     <string name="label_account_name">Account Name</string>
@@ -50,4 +50,5 @@
 	<string name="bank_account_form_submit_failed">Bank account request was rejected</string>
 	<string name="bank_account_form_submit_failed_without_known_reason">Bank account request was rejected with unknown reason</string>
 	<string name="bank_account_form_submit_exceptioned">Bank account request was failed. Check internet connection.</string>
+	<string name="iban_already_exists">There is already a bank account with this IBAN</string>
 </resources>

@@ -150,7 +150,7 @@ kotlin {
 			implementation(compose.uiTest)
 		}
 		iosTest {
-			kotlin.srcDir("src/iosTests/kotlin")
+			kotlin.srcDir("src/iosTest/kotlin")
 		}
 		iosTest.dependencies {
 			implementation(kotlin("test"))

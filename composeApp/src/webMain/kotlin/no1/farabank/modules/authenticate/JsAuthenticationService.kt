@@ -50,8 +50,10 @@ private fun randomCodeVerifier(): String = js(
 	"(function(){var bytes=new Uint8Array(32);crypto.getRandomValues(bytes);var binary='';for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+\$/g,'');})()"
 )
 
-private fun bytesToBase64Url(bytes: Uint8Array): String = js(
-	"(function(bytes){var binary='';for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+\$/g,'');})(bytes)"
+// `data` must not be named `bytes`. The js() compiler renames a Kotlin parameter when the
+// snippet declares the same binding, then still emits the original name at the call site.
+private fun bytesToBase64Url(data: Uint8Array): String = js(
+	"(function(bytes){var binary='';for(var i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+\$/g,'');})(data)"
 )
 
 private fun fetchToken(endpoint: String, body: String): Promise<Response> =

@@ -50,6 +50,8 @@ fun authenticatedSession(
 
 class FakeBankAccountContract : BankAccountContract {
     override suspend fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) = Unit
+
+    override suspend fun byIban(iban: String): BankAccountPublicPortable? = null
 }
 
 class FakeBankEnterpriseContract : BankEnterpriseContract {

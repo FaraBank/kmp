@@ -82,6 +82,8 @@ private val uiTestModule = module {
                 bankGlobalId: String?,
                 holderName: String?,
             ) = Unit
+
+            override suspend fun byIban(iban: String): no1.farabank.api.model.BankAccountPublicPortable? = null
         }
     }
     single<BankEnterpriseContract> {

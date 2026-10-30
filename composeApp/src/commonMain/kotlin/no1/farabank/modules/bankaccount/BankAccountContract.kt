@@ -8,4 +8,6 @@ interface BankAccountContract {
 		bankGlobalId: String? = null,
 		holderName: String? = null,
 	)
+
+	suspend fun byIban(iban: String): BankAccountPublicPortable?
 }

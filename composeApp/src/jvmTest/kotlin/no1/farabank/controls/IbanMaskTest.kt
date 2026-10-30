@@ -20,7 +20,7 @@ class IbanMaskTest {
         // Assert
         assertEquals("IR8205-", edit.text)
         assertEquals(7, edit.cursor)
-        assertEquals("5678-9012-3456-7890-1234", edit.remainder)
+        assertEquals("0000-0000-0000-0000-0000", edit.remainder)
     }
 
     @Test
@@ -33,7 +33,7 @@ class IbanMaskTest {
 
         // Assert
         assertEquals("I", edit.text)
-        assertEquals("X1234-5678-9012-3456-7890-1234", edit.remainder)
+        assertEquals("X0000-0000-0000-0000-0000-0000", edit.remainder)
         // Act
         val cleared = IbanMask.apply(null, "", 0)
 

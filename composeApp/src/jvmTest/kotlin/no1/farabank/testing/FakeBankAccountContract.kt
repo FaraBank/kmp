@@ -9,4 +9,8 @@ class FakeBankAccountContract : BankAccountContract {
     override suspend fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) {
         persisted += account
     }
+
+    override suspend fun byIban(iban: String): BankAccountPublicPortable? {
+        return persisted.lastOrNull { it.iban == iban }
+    }
 }
