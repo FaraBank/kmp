@@ -1,5 +1,7 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
+import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.tasks.Sync
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -199,6 +201,14 @@ kotlin {
 		commonMain {
 			kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/commonMain/kotlin"))
 		}
+	}
+}
+
+// Webpack output and Compose's unpacked Skiko runtime both contain skiko.wasm.
+// Gradle 9 fails the distribution copy unless a duplicate strategy is set.
+tasks.withType<Sync>().configureEach {
+	if (name.endsWith("Distribution")) {
+		duplicatesStrategy = DuplicatesStrategy.INCLUDE
 	}
 }
 

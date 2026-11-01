@@ -99,7 +99,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		val tokens = loadTokens()
 		val user = loadUser()
 		return if (tokens != null && user != null) {
-			SessionState.Authenticated(user, tokens.accessToken.token)
+			SessionState.Authenticated(user)
 		} else {
 			SessionState.Unauthenticated
 		}
