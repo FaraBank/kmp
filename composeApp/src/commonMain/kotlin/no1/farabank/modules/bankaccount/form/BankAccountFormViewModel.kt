@@ -67,7 +67,7 @@ class BankAccountFormViewModel(
 	val balanceError = mutableStateOf("")
 	private var theBalance: Double? = null
 
-	val accountNameValue = mutableStateOf("")
+	val helperNameValue = mutableStateOf("")
 	val holderNameValue = mutableStateOf("")
 	val customerIdValue = mutableStateOf("")
 	val commentValue = mutableStateOf("")
@@ -98,7 +98,7 @@ class BankAccountFormViewModel(
 	}
 
 	fun setAccountName(value: String) {
-		accountNameValue.value = value
+		helperNameValue.value = value
 	}
 
 	fun setHolderName(value: String) {
@@ -175,29 +175,30 @@ class BankAccountFormViewModel(
 			customerID = customerIdValue.value.takeIf { it.isNotBlank() },
 			globalID = bankAccountValue.value?.globalID ?: Uuid.random().toString(),
 			iban = theIban!!.value,
-			name = accountNameValue.value.takeIf { it.isNotBlank() },
+			helperName = helperNameValue.value.takeIf { it.isNotBlank() },
+			holderName = holderNameValue.value.takeIf { it.isNotBlank() },
 			syncForced = true,
+			bankEnterpriseGlobalID = bankEnterpriseValue.value?.globalID
 		)
-		val bankGlobalId = bankEnterpriseValue.value?.globalID
-		val holderName = holderNameValue.value.takeIf { it.isNotBlank() }
-		bankAccountProvider.persist(local, bankGlobalId, holderName)
+		bankAccountProvider.persist(local)
 		bankAccountValue.value = local
 		try {
 			authenticationProvider.runAuthenticated { configuration ->
 				val api = BankAccountsPublicClient(configuration)
 				when (val result = api.postV1PublicBankAccounts(
 					BankAccountPublicInput(
-						bankGlobalId,
+						local.bankEnterpriseGlobalID,
+						local.comment,
 						local.currency,
 						local.customerID,
 						local.globalID,
-						local.iban,
-						local.name,
+						local.helperName,
+						local.holderName
 					)
 				)) {
 					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseSuccess -> {
 						val saved = result.body.withLocalFallback(local).copy(syncForced = false)
-						bankAccountProvider.persist(saved, bankGlobalId, holderName)
+						bankAccountProvider.persist(saved)
 						bankAccountValue.value = saved
 					}
 
@@ -231,6 +232,7 @@ private fun BankAccountPublicPortable.withLocalFallback(local: BankAccountPublic
 	customerID = customerID ?: local.customerID,
 	globalID = globalID ?: local.globalID,
 	iban = iban ?: local.iban,
-	name = name ?: local.name,
+	holderName = holderName ?: local.holderName,
+	helperName =helperName ?: local.helperName,
 	number = number ?: local.number,
 )

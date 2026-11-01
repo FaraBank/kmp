@@ -36,7 +36,7 @@ class AuthCallbackActivity : ComponentActivity() {
 
         if (response != null) {
             runBlocking {
-                authenticationContract.loginEnd(response, exception) {
+                authenticationContract.finishLogin(response, exception) {
                     startActivity(Intent(this@AuthCallbackActivity, MainActivity::class.java))
                 }
             }

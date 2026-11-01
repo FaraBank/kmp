@@ -65,22 +65,19 @@ internal class FakeAuthentication(
 
 internal fun authenticatedSession(): SessionState.Authenticated = SessionState.Authenticated(
     user = LoggedInUser(globalID = "9e1a8891-9647-42f0-b66d-029be31b2c09", name = "Ada"),
-    accessToken = "access-token",
 )
 
 private val uiTestModule = module {
     single<AuthenticationContract> { UiTestAuthentication }
     single<AndroidAuthenticationContract> {
         object : AndroidAuthenticationContract {
-            override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) = Unit
+            override suspend fun finishLogin(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) = Unit
         }
     }
     single<BankAccountContract> {
         object : BankAccountContract {
             override suspend fun persist(
                 account: no1.farabank.api.model.BankAccountPublicPortable,
-                bankGlobalId: String?,
-                holderName: String?,
             ) = Unit
 
             override suspend fun byIban(iban: String): no1.farabank.api.model.BankAccountPublicPortable? = null

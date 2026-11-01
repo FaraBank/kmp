@@ -104,7 +104,7 @@ private class RecordingAuthentication : AndroidAuthenticationContract {
     var exception: Throwable? = null
     var hasCallback: Boolean = false
 
-    override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
+    override suspend fun finishLogin(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
         calls += 1
         this.response = response
         this.exception = exception

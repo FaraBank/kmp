@@ -127,7 +127,7 @@ fun BankAccountFormScreen(
 			) {
 				Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 					TextField(
-						value = vm.accountNameValue.value,
+						value = vm.helperNameValue.value,
 						onValueChange = vm::setAccountName,
 						leadingIcon = { Icon(Icons.Filled.Money, contentDescription = null) },
 						label = { Text(stringResource(Res.string.label_account_name)) },

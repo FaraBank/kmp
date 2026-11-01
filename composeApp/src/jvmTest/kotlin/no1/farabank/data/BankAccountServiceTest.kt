@@ -10,6 +10,7 @@ import no1.farabank.modules.bankaccount.BankAccountService
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class BankAccountServiceTest {
@@ -30,19 +31,21 @@ class BankAccountServiceTest {
             customerID = "C-1",
             globalID = accountId,
             iban = "IR820540102680020817909002",
-            name = "Salary",
+            helperName = "Salary",
             number = "12",
             syncForced = true,
+			bankEnterpriseGlobalID = bankId,
+			holderName = "Ada"
         )
 
         // Act
-        service.persist(account, bankGlobalId = bankId, holderName = "Ada")
+        service.persist(account)
         val row = queries.list().awaitAsList().single()
 
         // Assert
         assertEquals(accountId, row.GlobalID)
         assertEquals("IRR", row.Currency)
-        assertEquals("Salary", row.AccountName)
+        assertEquals("Salary", row.HelperName)
         assertEquals("Ada", row.HolderName)
         assertEquals(-20L, row.BalanceSigned)
         assertEquals(20L, row.BalanceAbsolute)
@@ -50,7 +53,7 @@ class BankAccountServiceTest {
         assertEquals("IR820540102680020817909002", row.Iban)
         assertEquals("C-1", row.CustomerId)
         assertEquals("Rent", row.Comment)
-        assertNull(row.BalanceLastUpdate)
+		assertNotNull(row.BalanceLastUpdate)
         assertEquals(bankId, row.BankGlobalID)
         assertEquals(true, row.SyncForced)
     }
@@ -67,18 +70,18 @@ class BankAccountServiceTest {
             currency = "IRR",
             globalID = accountId,
             iban = "IR820540102680020817909002",
-            name = "Salary",
+            helperName = "Salary",
         )
-        val replacement = original.copy(name = "Household", syncForced = false)
-        service.persist(original, bankGlobalId = null, holderName = null)
+        val replacement = original.copy(helperName = "Household", syncForced = false)
+        service.persist(original)
 
         // Act
-        service.persist(replacement, bankGlobalId = null, holderName = null)
+        service.persist(replacement)
         val rows = queries.list().awaitAsList()
 
         // Assert
         assertEquals(1, rows.size)
-        assertEquals("Household", rows.single().AccountName)
+        assertEquals("Household", rows.single().HelperName)
         assertEquals(false, rows.single().SyncForced)
         assertNull(rows.single().HolderName)
         assertNull(rows.single().BankGlobalID)
@@ -98,21 +101,19 @@ class BankAccountServiceTest {
                 currency = "IRR",
                 globalID = existingId,
                 iban = iban,
-                name = "Salary",
-            ),
-            bankGlobalId = null,
-            holderName = null,
+				helperName = "Salary",
+            )
         )
         val duplicate = BankAccountPublicPortable(
             currency = "EUR",
             globalID = "33333333-3333-4333-8333-333333333333",
             iban = iban,
-            name = "Savings",
+			helperName = "Savings",
         )
 
         // Act
         val failure = assertFailsWith<IllegalArgumentException> {
-            service.persist(duplicate, bankGlobalId = null, holderName = null)
+            service.persist(duplicate)
         }
         val rows = queries.list().awaitAsList()
 
@@ -120,7 +121,7 @@ class BankAccountServiceTest {
         assertEquals("There is already a bank account with this IBAN", failure.message)
         assertEquals(1, rows.size)
         assertEquals(existingId, rows.single().GlobalID)
-        assertEquals("Salary", rows.single().AccountName)
+        assertEquals("Salary", rows.single().HelperName)
         assertEquals(iban, rows.single().Iban)
     }
 }

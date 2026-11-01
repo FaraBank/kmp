@@ -2,5 +2,5 @@ package no1.farabank.modules.authenticate
 
 
 interface AndroidAuthenticationContract {
-    suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?)
+    suspend fun finishLogin(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?)
 }

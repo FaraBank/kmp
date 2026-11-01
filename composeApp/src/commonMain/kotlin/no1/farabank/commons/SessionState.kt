@@ -5,6 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed class SessionState {
-    data class Authenticated(val user: LoggedInUser, val accessToken: String) : SessionState()
+    data class Authenticated(val user: LoggedInUser) : SessionState()
     object Unauthenticated : SessionState()
 }

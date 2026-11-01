@@ -52,7 +52,7 @@ class AppUiTest {
     }
 
     @Test
-    fun `when the session is unauthenticated then the login screen is shown`() = runAppUiTest {
+    fun `when the session is unauthenticated, then the login screen is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication())
 
@@ -65,7 +65,7 @@ class AppUiTest {
     }
 
     @Test
-    fun `when the session is authenticated then the dashboard is shown`() = runAppUiTest {
+    fun `when the session is authenticated, then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
 
@@ -82,7 +82,7 @@ class AppUiTest {
     }
 
     @Test
-    fun `when login succeeds then the dashboard is shown`() = runAppUiTest {
+    fun `when login succeeds, then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication())
         showApp()
@@ -100,7 +100,7 @@ class AppUiTest {
     }
 
     @Test
-    fun `when add bank account is pressed then the form is shown`() = runAppUiTest {
+    fun `when add bank account is pressed, then the form is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         showApp()
@@ -117,7 +117,7 @@ class AppUiTest {
     }
 
     @Test
-    fun `when back is pressed on the form then the dashboard is shown`() = runAppUiTest {
+    fun `when back is pressed on the form, then the dashboard is shown`() = runAppUiTest {
         // Arrange
         startApp(FakeAuthentication(initialState = authenticatedSession()))
         showApp()

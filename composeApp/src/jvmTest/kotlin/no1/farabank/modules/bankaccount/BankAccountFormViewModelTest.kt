@@ -10,7 +10,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -108,7 +107,7 @@ class BankAccountFormViewModelTest {
         viewModel.submit()
 
         // Assert
-        assertEquals("Salary", viewModel.accountNameValue.value)
+        assertEquals("Salary", viewModel.helperNameValue.value)
         assertEquals("C-1", viewModel.customerIdValue.value)
         assertEquals("Rent", viewModel.commentValue.value)
     }
@@ -122,7 +121,7 @@ class BankAccountFormViewModelTest {
         val saved = BankAccountPublicPortable(
             globalID = returnedAccountId,
             currency = "IRR",
-            name = "Salary",
+			helperName = "Salary",
             iban = "IR820540102680020817909002",
             customerID = "C-1",
         )
@@ -152,7 +151,7 @@ class BankAccountFormViewModelTest {
         // Assert
         assertTrue(persistedBeforePost)
         assertEquals("IRR", accounts.persisted.first().currency)
-        assertEquals("Salary", accounts.persisted.first().name)
+        assertEquals("Salary", accounts.persisted.first().helperName)
         assertEquals("IR820540102680020817909002", accounts.persisted.first().iban)
         assertEquals("C-1", accounts.persisted.first().customerID)
         assertEquals(true, accounts.persisted.first().syncForced)
@@ -242,7 +241,7 @@ class BankAccountFormViewModelTest {
                 globalID = existingId,
                 currency = "IRR",
                 iban = iban,
-                name = "Existing",
+				helperName = "Existing",
             ),
         )
         val viewModel = filledViewModel(accounts, FakeAuthentication())
@@ -254,7 +253,7 @@ class BankAccountFormViewModelTest {
         assertEquals("There is already a bank account with this IBAN", viewModel.ibanError.value)
         assertEquals(false, viewModel.accountPersisted.value)
         assertEquals(existingId, accounts.persisted.single().globalID)
-        assertEquals("Existing", accounts.persisted.single().name)
+        assertEquals("Existing", accounts.persisted.single().helperName)
         assertEquals(iban, accounts.persisted.single().iban)
     }
 

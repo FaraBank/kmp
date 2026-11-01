@@ -88,7 +88,6 @@ class AndroidAuthenticationServiceTest {
         val authenticated = state as SessionState.Authenticated
         assertEquals(userId, authenticated.user.globalID)
         assertEquals("Ada", authenticated.user.name)
-        assertEquals("access-token", authenticated.accessToken)
     }
 
     @Test
@@ -120,7 +119,6 @@ class AndroidAuthenticationServiceTest {
 
         // Assert
         val authenticated = published as SessionState.Authenticated
-        assertEquals("access-token", authenticated.accessToken)
     }
 
     @Test
@@ -130,10 +128,10 @@ class AndroidAuthenticationServiceTest {
         var ended = false
 
         // Act
-        service.loginEnd(response = null, exception = IllegalStateException("cancelled")) {
+        service.finishLogin(response = null, exception = IllegalStateException("cancelled")) {
             ended = true
         }
-        service.loginEnd(response = "not-a-response", exception = null) {
+        service.finishLogin(response = "not-a-response", exception = null) {
             ended = true
         }
 

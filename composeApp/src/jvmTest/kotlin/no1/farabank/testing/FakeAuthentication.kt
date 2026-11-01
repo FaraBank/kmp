@@ -40,5 +40,4 @@ fun authenticatedSession(
     accessToken: String = "access-token",
 ): SessionState.Authenticated = SessionState.Authenticated(
     user = LoggedInUser(globalID = "9e1a8891-9647-42f0-b66d-029be31b2c09", name = name),
-    accessToken = accessToken,
 )

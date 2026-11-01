@@ -148,6 +148,64 @@ jobs:
           fi
           ./gradlew :composeApp:jsBrowserTest :composeApp:wasmJsBrowserTest --stacktrace
 
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: "21"
+          distribution: microsoft
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build Windows installers
+        shell: bash
+        run: ./gradlew :composeApp:generateOpenapi :composeApp:packageExe :composeApp:packageMsi --stacktrace
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            composeApp/build/compose/binaries/main/exe/*.exe
+            composeApp/build/compose/binaries/main/msi/*.msi
+
+  # macos:
+  #   name: macOS
+  #   runs-on: macos-latest
+  #   steps:
+  #     - uses: actions/checkout@v7
+
+  #     - name: Setup JDK
+  #       uses: actions/setup-java@v6
+  #       with:
+  #         java-version: "21"
+  #         distribution: microsoft
+  #         cache: gradle
+
+  #     - name: Setup Gradle
+  #       uses: gradle/actions/setup-gradle@v6
+
+  #     - name: Build macOS installers
+  #       run: |
+  #         chmod +x ./gradlew
+  #         ./gradlew :composeApp:generateOpenapi :composeApp:packageDmg :composeApp:packagePkg --stacktrace
+
+  #     - name: Upload macOS installers
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: macos
+  #         if-no-files-found: error
+  #         path: |
+  #           composeApp/build/compose/binaries/main/dmg/*.dmg
+  #           composeApp/build/compose/binaries/main/pkg/*.pkg
 #  ios:
 #    name: iOS
 #    runs-on: macos-latest
@@ -249,62 +307,3 @@ jobs:
 #        run: |
 #          chmod +x ./gradlew
 #          ./gradlew :composeApp:iosSimulatorArm64Test --stacktrace
-
-  windows:
-    name: Windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Windows installers
-        shell: bash
-        run: ./gradlew :composeApp:generateOpenapi :composeApp:packageExe :composeApp:packageMsi --stacktrace
-
-      - name: Upload Windows installers
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            composeApp/build/compose/binaries/main/exe/*.exe
-            composeApp/build/compose/binaries/main/msi/*.msi
-
-  macos:
-    name: macOS
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build macOS installers
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :composeApp:generateOpenapi :composeApp:packageDmg :composeApp:packagePkg --stacktrace
-
-      - name: Upload macOS installers
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos
-          if-no-files-found: error
-          path: |
-            composeApp/build/compose/binaries/main/dmg/*.dmg
-            composeApp/build/compose/binaries/main/pkg/*.pkg

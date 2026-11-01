@@ -108,9 +108,8 @@ class AndroidAuthenticationService(
 	override fun state(): SessionState {
 		val authState = getAuthState()
 		val user = getLoggedInUser()
-		Log.i(AUTH_TAG, "authState: ${authState.isAuthorized} && user: ${user?.globalID}")
 		return if (authState.isAuthorized && user != null) {
-			SessionState.Authenticated(user, authState.accessToken!!)
+			SessionState.Authenticated(user)
 		} else {
 			SessionState.Unauthenticated
 		}
@@ -122,7 +121,7 @@ class AndroidAuthenticationService(
 		return json?.let { Json.decodeFromString<LoggedInUser>(json) }
 	}
 
-	override suspend fun loginEnd(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
+	override suspend fun finishLogin(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
 		Log.i(AUTH_TAG, "login finish starts")
 		if (response !is AuthorizationResponse) {
 			return

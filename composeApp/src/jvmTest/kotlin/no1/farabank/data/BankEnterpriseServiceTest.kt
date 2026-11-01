@@ -99,8 +99,8 @@ class BankEnterpriseServiceTest {
         // Assert
         assertEquals(
             listOf(
-                BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat"),
-                BankEnterprisePublicPortable(bic = "MELIIRTH", globalID = melliId, name = "Melli"),
+                BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat", orderIndex = 1),
+                BankEnterprisePublicPortable(bic = "MELIIRTH", globalID = melliId, name = "Melli", orderIndex = 2),
             ),
             banks,
         )
@@ -119,7 +119,7 @@ class BankEnterpriseServiceTest {
 
         // Assert
         assertEquals(
-            listOf(BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat")),
+            listOf(BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat", orderIndex = 0)),
             banks,
         )
     }
@@ -131,7 +131,7 @@ class BankEnterpriseServiceTest {
         val mellatId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
         val engine = MockEngine {
             respond(
-                content = """[{"globalID":"$mellatId","name":"Mellat","bic":"BKMTIRTH","logo":null}]""",
+                content = """[{"globalID":"$mellatId","name":"Mellat","bic":"BKMTIRTH","logo":null, "orderIndex":0}]""",
                 status = HttpStatusCode.OK,
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
@@ -139,7 +139,7 @@ class BankEnterpriseServiceTest {
         val service = repository(engine) {
             upsertItem(globalID = oldId, orderIndex = 1, name = "Old", bic = "OLDNIRTH", logo = null, updated = 1)
         }
-        val returned = BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat")
+        val returned = BankEnterprisePublicPortable(bic = "BKMTIRTH", globalID = mellatId, name = "Mellat", orderIndex = 0)
 
         // Act
         val emissions = service.refreshingItemsFlow().toList()
@@ -147,7 +147,7 @@ class BankEnterpriseServiceTest {
 
         // Assert
         assertEquals(
-            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old")),
+            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old", orderIndex = 1)),
             emissions[0],
         )
         assertEquals(listOf(returned), emissions[1])
@@ -179,7 +179,7 @@ class BankEnterpriseServiceTest {
         // Assert
         assertEquals("Bank enterprises request failed (500)", failure.message)
         assertEquals(
-            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old")),
+            listOf(BankEnterprisePublicPortable(bic = "OLDNIRTH", globalID = oldId, name = "Old", orderIndex = 1)),
             stored,
         )
         engine.close()

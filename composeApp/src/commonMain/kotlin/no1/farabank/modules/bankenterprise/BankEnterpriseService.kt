@@ -63,10 +63,10 @@ class BankEnterpriseService(
 		remoteItems: List<BankEnterprisePublicPortable>
 	) {
 		val now = Clock.System.now().toEpochMilliseconds()
-		for ((bic, globalID, logo, name) in remoteItems) {
+		for ((bic, globalID, logo, name, orderIndex) in remoteItems) {
 			bankEnterpriseQueries.upsertItem(
 				globalID = globalID!!,
-				orderIndex = 0,
+				orderIndex = orderIndex!!.toLong(),
 				name = name!!,
 				bic = bic!!,
 				logo = logo,

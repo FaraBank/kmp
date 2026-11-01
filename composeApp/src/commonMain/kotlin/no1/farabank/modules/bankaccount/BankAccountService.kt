@@ -7,7 +7,7 @@ import no1.farabank.utility.isUseless
 import kotlin.time.Clock
 
 class BankAccountService(private val bankAccountQueries: BankAccountQueries) : BankAccountContract {
-	override suspend fun persist(account: BankAccountPublicPortable, bankGlobalId: String?, holderName: String?) {
+	override suspend fun persist(account: BankAccountPublicPortable) {
 		if (account.iban.isUseless()) {
 			throw IllegalArgumentException("Iban cannot be empty")
 		}
@@ -17,19 +17,20 @@ class BankAccountService(private val bankAccountQueries: BankAccountQueries) : B
 		}
 		bankAccountQueries.upsert(
 			account.globalID,
+			account.bankEnterpriseGlobalID,
+			account.syncForced,
+			Clock.System.now(),
 			Clock.System.now(),
 			account.currency!!,
-			account.name,
-			holderName,
+			account.helperName,
+			account.holderName,
 			account.balanceSigned?.toLong(),
 			account.balanceAbsolute?.toLong(),
+			Clock.System.now(),
 			account.number,
 			account.iban,
 			account.customerID,
 			account.comment,
-			null,
-			bankGlobalId,
-			account.syncForced,
 		)
 	}
 
