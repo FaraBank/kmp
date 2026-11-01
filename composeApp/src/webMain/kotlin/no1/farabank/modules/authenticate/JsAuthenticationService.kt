@@ -4,6 +4,7 @@ package no1.farabank.modules.authenticate
 
 import no1.farabank.BuildConfig
 import no1.farabank.BuildConfig.API_URL
+import no1.farabank.api.apiClientConfiguration
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -277,7 +278,7 @@ class JsAuthenticationService : AuthenticationContract, JsAuthenticationContract
 		return isInvalidGrant(error)
 	}
 
-	private fun authorizedClient(accessToken: String): ClientConfiguration = ClientConfiguration(
+	private fun authorizedClient(accessToken: String): ClientConfiguration = apiClientConfiguration(
 		baseUrl = API_URL,
 		engine = Js,
 		httpClientAuthorization = {

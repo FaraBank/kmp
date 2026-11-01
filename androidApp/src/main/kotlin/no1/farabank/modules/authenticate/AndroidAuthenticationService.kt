@@ -12,6 +12,7 @@ import no1.farabank.BuildConfig.API_URL
 import no1.farabank.BuildConfig.AUTH_POST_LOGIN_URL
 import no1.farabank.BuildConfig.AUTH_CLIENT_ID
 import no1.farabank.BuildConfig.AUTH_REALM_URL
+import no1.farabank.api.apiClientConfiguration
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -137,7 +138,7 @@ class AndroidAuthenticationService(
 			Log.d(AUTH_TAG, "Token response received")
 			persistState(authState, tokenResponse)
 			runBlocking {
-				val config = ClientConfiguration(
+				val config = apiClientConfiguration(
 					baseUrl = API_URL,
 					httpClientAuthorization = {
 						defaultRequest {
@@ -178,7 +179,7 @@ class AndroidAuthenticationService(
 			throw CancellationException("Session is not active")
 		}
 
-		val clientConfiguration = ClientConfiguration(baseUrl = API_URL, httpClientAuthorization = {
+		val clientConfiguration = apiClientConfiguration(baseUrl = API_URL, httpClientAuthorization = {
 			defaultRequest {
 				header("Authorization", "Bearer $accessToken")
 			}

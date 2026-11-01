@@ -234,7 +234,6 @@ openApiGenerate {
 	modelPackage.set("no1.farabank.api.models")
 	configOptions.set(
 		mapOf(
-			"serializationLibrary" to "kotlinx_serialization",
 			"enumPropertyNaming" to "UPPERCASE",
 			"dateLibrary" to "kotlinx-datetime"
 		)

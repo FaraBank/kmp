@@ -187,13 +187,15 @@ class BankAccountFormViewModel(
 				val api = BankAccountsPublicClient(configuration)
 				when (val result = api.postV1PublicBankAccounts(
 					BankAccountPublicInput(
-						local.bankEnterpriseGlobalID,
-						local.comment,
-						local.currency,
-						local.customerID,
-						local.globalID,
-						local.helperName,
-						local.holderName
+						bankEnterpriseGlobalID = local.bankEnterpriseGlobalID,
+						comment = local.comment,
+						currency = local.currency,
+						customerID = local.customerID,
+						globalID = local.globalID,
+						helperName = local.helperName,
+						holderName = local.holderName,
+						iban = theIban!!.value,
+						number = null,
 					)
 				)) {
 					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseSuccess -> {

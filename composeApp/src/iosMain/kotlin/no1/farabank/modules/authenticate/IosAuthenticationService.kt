@@ -33,6 +33,7 @@ import no1.farabank.BuildConfig.API_URL
 import no1.farabank.BuildConfig.AUTH_POST_LOGIN_URL
 import no1.farabank.BuildConfig.AUTH_CLIENT_ID
 import no1.farabank.BuildConfig.AUTH_REALM_URL
+import no1.farabank.api.apiClientConfiguration
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
@@ -346,7 +347,7 @@ class IosAuthenticationService(
 			}
 		}
 
-	private fun authorizedClient(accessToken: String): ClientConfiguration = ClientConfiguration(
+	private fun authorizedClient(accessToken: String): ClientConfiguration = apiClientConfiguration(
 		baseUrl = API_URL,
 		// CIO cannot open TLS sessions on Kotlin/Native.
 		engine = Darwin,
