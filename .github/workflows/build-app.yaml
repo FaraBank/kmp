@@ -7,7 +7,8 @@ env:
   FB_ENV: dev
   FB_AUTH_REALM_URL: https://auth.farabank.app/realms/fb
   FB_API_URL: https://api.farabank.app
-  FB_AUTH_CALLBACK: farabank://auth/callback
+  FB_AUTH_POST_LOGIN_URL: farabank://auth/callback
+  FB_AUTH_POST_LOGOUT_URL: farabank://auth/logout
 
 jobs:
   test:
