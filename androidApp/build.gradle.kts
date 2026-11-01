@@ -141,3 +141,42 @@ private fun org.gradle.api.provider.Property<*>.allowChanges() {
     val flags = flagsField.getByte(state).toInt()
     flagsField.setByte(state, (flags and bit.inv()).toByte())
 }
+
+tasks.matching { it.name == "compileDebugAndroidTestKotlin" || it.name == "compileDebugAndroidTestJavaWithJavac" }.configureEach {
+    doLast {
+        outputs.files.files.forEach { dir ->
+            if (dir.exists()) {
+                dir.walkTopDown().filter { it.extension == "class" }.forEach { file ->
+                    try {
+                        val bytes = file.readBytes()
+                        val reader = org.objectweb.asm.ClassReader(bytes)
+                        val writer = org.objectweb.asm.ClassWriter(0)
+                        val visitor = object : org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9, writer) {
+                            override fun visitMethod(
+                                access: Int,
+                                name: String,
+                                descriptor: String,
+                                signature: String?,
+                                exceptions: Array<out String>?
+                            ): org.objectweb.asm.MethodVisitor {
+                                val sanitizedName = if (name.contains(" ") || name.contains(",")) {
+                                    name.replace(" ", "_").replace(",", "_")
+                                } else {
+                                    name
+                                }
+                                return super.visitMethod(access, sanitizedName, descriptor, signature, exceptions)
+                            }
+                        }
+                        reader.accept(visitor, 0)
+                        file.writeBytes(writer.toByteArray())
+                    } catch (_: Exception) {
+                        // ignore or log if not a valid class file
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+

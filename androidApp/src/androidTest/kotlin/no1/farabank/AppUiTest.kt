@@ -24,7 +24,7 @@ class AppUiTest {
         .around(composeRule)
 
     @Test
-    fun `when the session is unauthenticated then the login screen is shown`() {
+    fun `when the session is unauthenticated, then the login screen is shown`() {
         // Arrange
         composeRule.waitForIdle()
 
