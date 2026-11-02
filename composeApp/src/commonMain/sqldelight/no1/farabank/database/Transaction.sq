@@ -1,0 +1,37 @@
+import no1.farabank.commons.TimePrecisions;
+import no1.farabank.commons.TransactionSourceTypes;
+import no1.farabank.commons.TransactionTypes;
+import com.ionspin.kotlin.bignum.decimal.BigDecimal;
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE transactionEntity (
+    id INTEGER NOT NULL,
+	syncForced INTEGER AS Boolean,
+	globalId INTEGER,
+	created INTEGER AS Instant NOT NULL,
+	updated INTEGER AS Instant,
+	deleted INTEGER AS Instant,
+	personId INTEGER,
+	AmountAbsolute TEXT AS BigDecimal NOT NULL,
+	AmountSigned TEXT AS BigDecimal NOT NULL,
+	Remained TEXT AS BigDecimal NOT NULL,
+	Moment INTEGER AS Instant NOT NULL,
+	MomentPrecision TEXT AS TimePrecisions NOT NULL,
+	ProvidedComment TEXT,
+	PersonalComment TEXT,
+	Unlinked TEXT AS BigDecimal NOT NULL,
+	trackCode TEXT,
+	method TEXT,
+	pictureFilePath TEXT,
+	pictureLastUpdate INTEGER AS Instant,
+	Type TEXT AS TransactionTypes NOT NULL,
+	SourceType TEXT AS TransactionSourceTypes NOT NULL,
+	SourceValue TEXT NOT NULL,
+	SourceClient TEXT NOT NULL
+);
+
+-- noinspection UnusedQuery
+list:
+SELECT * FROM transactionEntity;

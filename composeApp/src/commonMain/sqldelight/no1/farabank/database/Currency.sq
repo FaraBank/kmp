@@ -1,0 +1,29 @@
+import no1.farabank.commons.Currencies;
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+-- noinspection UnusedColumn
+CREATE TABLE CurrencyEntity (
+    Id INTEGER NOT NULL CONSTRAINT PK_Currency PRIMARY KEY AUTOINCREMENT,
+    GlobalID TEXT NOT NULL,
+    OrderIndex INTEGER NOT NULL,
+    Flag TEXT NOT NULL,
+    Name TEXT NOT NULL,
+    Key TEXT NOT NULL,
+    Symbol TEXT NOT NULL,
+    Created INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+    Updated INTEGER NOT NULL
+);
+
+-- noinspection UnusedColumn
+CREATE UNIQUE INDEX IX_CurrencyEntity_GlobalID ON CurrencyEntity (GlobalID);
+
+list:
+SELECT * FROM CurrencyEntity ORDER BY OrderIndex;
+
+upsertItem:
+INSERT OR REPLACE INTO CurrencyEntity (GlobalID, OrderIndex, Flag, Name, Key, Symbol, Updated)
+VALUES (:globalID, :orderIndex, :flag, :name, :key, :symbol, :updated);
+
+deleteRemoved:
+DELETE FROM BankEnterpriseEntity WHERE Updated < :updated;
