@@ -214,10 +214,10 @@ tasks.withType<Sync>().configureEach {
 
 tasks.register("openApiGet") {
 	group = "openapi"
-	description = "Downloads the Swagger JSON file from FB_API_URL"
+	description = "Downloads the Swagger JSON file from FAB_API_URL"
 	val outputFile = file("../assets/Version1Public.json")
-	val swaggerUrl = providers.environmentVariable("FB_API_URL").map { api ->
-		val base = api.takeIf { it.isNotEmpty() } ?: error("FB_API_URL environment variable is not defined.")
+	val swaggerUrl = providers.environmentVariable("FAB_API_URL").map { api ->
+		val base = api.takeIf { it.isNotEmpty() } ?: error("FAB_API_URL environment variable is not defined.")
 		base.trimEnd('/') + "/swagger/Version1Public/swagger.json"
 	}
 	inputs.property("url", swaggerUrl)
@@ -225,7 +225,7 @@ tasks.register("openApiGet") {
 
 	doLast {
 		val uri = URI.create(
-			swaggerUrl.orNull ?: error("FB_API_URL environment variable is not defined."),
+			swaggerUrl.orNull ?: error("FAB_API_URL environment variable is not defined."),
 		)
 		outputFile.parentFile.mkdirs()
 		uri.toURL().openStream().use { input ->
@@ -309,8 +309,8 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 		"web" to mapOf(
 			"authClientId" to "KMP\$WEB",
 			"apiClientId" to "KMP\$WEB#1",
-			"authPostLoginUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGIN_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGIN_URL environment variable is not defined.")),
-			"authPostLogoutUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGOUT_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGOUT_URL environment variable is not defined.")),
+			"authPostLoginUrl" to (providers.environmentVariable("FAB_AUTH_POST_LOGIN_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_AUTH_POST_LOGIN_URL environment variable is not defined.")),
+			"authPostLogoutUrl" to (providers.environmentVariable("FAB_AUTH_POST_LOGOUT_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_AUTH_POST_LOGOUT_URL environment variable is not defined.")),
 		),
 		"win" to mapOf(
 			"authClientId" to "KMP\$WIN",
@@ -327,9 +327,9 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 	),
 )
 
-val fbEnv = providers.environmentVariable("FB_ENV").orElse("dev")
-val authRealmUrl = providers.environmentVariable("FB_AUTH_REALM_URL")
-val apiUrl = providers.environmentVariable("FB_API_URL")
+val fbEnv = providers.environmentVariable("FAB_ENV").orElse("dev")
+val authRealmUrl = providers.environmentVariable("FAB_AUTH_REALM_URL")
+val apiUrl = providers.environmentVariable("FAB_API_URL")
 
 val buildConfigFields = listOf(
 	"authClientId" to "AUTH_CLIENT_ID",
@@ -338,9 +338,9 @@ val buildConfigFields = listOf(
 
 fun writeBuildConfig(platformKey: String) {
 	val env = fbEnv.get()
-	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_REALM_URL environment variable is not defined.")
-	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_API_URL environment variable is not defined.")
-	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
+	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_AUTH_REALM_URL environment variable is not defined.")
+	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_API_URL environment variable is not defined.")
+	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FAB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
 	val missing = buildConfigFields.map { it.first }.filter { settings[it].isNullOrEmpty() }
 	if (missing.isNotEmpty()) {
 		error("BuildConfig settings are missing for $platformKey: ${missing.joinToString()}.")
