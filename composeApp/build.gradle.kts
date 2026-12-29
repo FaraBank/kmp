@@ -252,7 +252,7 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 	),
 )
 
-val fbEnv = providers.environmentVariable("FAB_ENV").orElse("dev")
+val fabEnv = providers.environmentVariable("FAB_ENV").orElse("dev")
 val authRealmUrl = providers.environmentVariable("FAB_AUTH_REALM_URL")
 val apiUrl = providers.environmentVariable("FAB_API_URL")
 
@@ -262,7 +262,7 @@ val buildConfigFields = listOf(
 )
 
 fun writeBuildConfig(platformKey: String) {
-	val env = fbEnv.get()
+	val env = fabEnv.get()
 	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_AUTH_REALM_URL environment variable is not defined.")
 	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_API_URL environment variable is not defined.")
 	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FAB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
@@ -320,7 +320,7 @@ kotlin.targets.all {
 		val compileTask = compileTaskProvider
 		buildConfigCompiles.getValue(platformKey).add(compileTask)
 		compileTask.configure {
-			inputs.property("fbEnv", fbEnv)
+			inputs.property("fabEnv", fabEnv)
 			inputs.property("authRealmUrl", authRealmUrl.orElse(""))
 			inputs.property("apiUrl", apiUrl.orElse(""))
 			doFirst {
