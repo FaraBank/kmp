@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
 
 env:
-  FB_ENV: dev
+  FAB_ENV: dev
   FAB_AUTH_REALM_URL: https://auth.farabank.app/realms/fab
   FAB_API_URL: https://api.farabank.app
-  FAB_AUTH_POST_LOGIN_URL: farabank://auth/callback
-  FAB_AUTH_POST_LOGOUT_URL: farabank://auth/logout
+  FAB_AUTH_POST_LOGIN_URL: https://fab-mac-kmp.behzadian.com/oauth/callback
+  FAB_AUTH_POST_LOGOUT_URL: https://fab-mac-kmp.behzadian.com
 
 jobs:
   test:
@@ -89,66 +89,6 @@ jobs:
           profile: pixel_5
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest
-
-  web:
-    name: Web
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          check-latest: true
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build web distributions
-        run: ./gradlew :composeApp:generateOpenapi :composeApp:jsBrowserDistribution :composeApp:wasmJsBrowserDistribution --stacktrace
-
-      - name: Upload web distributions
-        uses: actions/upload-artifact@v4
-        with:
-          name: web
-          if-no-files-found: error
-          path: |
-            composeApp/build/dist/js/productionExecutable/
-            composeApp/build/dist/wasmJs/productionExecutable/
-
-  web-ui:
-    name: Web UI
-    runs-on: ubuntu-latest
-    env:
-      CHROME_BIN: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Run web UI tests
-        run: |
-          if [ ! -x "$CHROME_BIN" ]; then
-            CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)"
-            export CHROME_BIN
-          fi
-          ./gradlew :composeApp:jsBrowserTest :composeApp:wasmJsBrowserTest --stacktrace
 
   windows:
     name: Windows

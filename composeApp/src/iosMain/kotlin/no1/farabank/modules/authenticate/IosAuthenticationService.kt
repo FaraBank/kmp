@@ -89,7 +89,7 @@ class IosAuthenticationService(
 		val user = getUser() ?: return SessionState.Unauthenticated
 
 		return if (state.isAuthorized) {
-			SessionState.Authenticated(user, "")
+			SessionState.Authenticated(user)
 		} else {
 			SessionState.Unauthenticated
 		}
