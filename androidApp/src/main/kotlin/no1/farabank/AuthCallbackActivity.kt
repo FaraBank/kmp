@@ -21,7 +21,7 @@ class AuthCallbackActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         setContent {
-            LocalizedContent(settings.currentLanguage()) {
+            AppTheme(settings.currentLanguage()) {
                 Text(text = stringResource(R.string.loading))
             }
         }

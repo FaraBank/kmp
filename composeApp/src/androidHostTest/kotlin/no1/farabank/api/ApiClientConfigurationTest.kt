@@ -14,7 +14,10 @@ import no1.farabank.testing.testSettings
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ApiClientConfigurationTest {
     @Test
     fun `when a language is chosen, then every request asks for it once`() = runTest {

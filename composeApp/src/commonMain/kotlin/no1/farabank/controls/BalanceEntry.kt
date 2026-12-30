@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -68,7 +69,7 @@ fun BalanceEntry(
 				keyboardType = KeyboardType.Decimal,
 				autoCorrectEnabled = false,
 			),
-			textStyle = TextStyle(textDirection = TextDirection.Ltr),
+			textStyle = TextStyle(fontFamily = LocalTextStyle.current.fontFamily, textDirection = TextDirection.Ltr),
 		)
 	}
 }

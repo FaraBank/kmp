@@ -32,8 +32,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class BankAccountFormViewModelTest {
     @BeforeTest
     fun setUp() {
@@ -82,6 +85,11 @@ class BankAccountFormViewModelTest {
 
         // Act
         viewModel.submit()
+        // The message is read from a file in the background.
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (viewModel.currencyError.value == null && System.nanoTime() < deadline) {
+            Thread.sleep(10)
+        }
 
         // Assert
         assertEquals("Please select a currency", viewModel.currencyError.value)

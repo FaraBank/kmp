@@ -2,8 +2,10 @@ package no1.farabank
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -64,9 +67,13 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class ScreensTest {
     @BeforeTest
     fun setUp() {
@@ -520,6 +527,25 @@ class ScreensTest {
 
         // Assert
         onNodeWithTag("direction").assertTextEquals("Ltr")
+    }
+
+    @Test
+    fun `when the app is Persian, then its text uses another font than in English`() = runComposeUiTest {
+        // Arrange
+        var language by mutableStateOf(AppLanguage.English)
+        var font: FontFamily? = null
+
+        // Act
+        setContent {
+            AppTheme(language) { font = LocalTextStyle.current.fontFamily }
+        }
+        val english = runOnIdle { font }
+        language = AppLanguage.Persian
+        val persian = runOnIdle { font }
+
+        // Assert
+        assertEquals(Typography().bodyLarge.fontFamily, english)
+        assertNotEquals(english, persian)
     }
 
     private fun bankAccountFormViewModel(): BankAccountFormViewModel {

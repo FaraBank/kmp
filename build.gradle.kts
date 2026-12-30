@@ -14,7 +14,7 @@ tasks.register("allTests") {
     group = "verification"
     description = "Runs every test in the project. Android device tests run when a device is connected."
     dependsOn(
-        ":composeApp:jvmTest",
+        ":composeApp:testAndroidHostTest",
         ":composeApp:iosSimulatorArm64Test",
         ":androidApp:testDebugUnitTest",
     )

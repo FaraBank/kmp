@@ -238,10 +238,10 @@ class AppUiTest {
 
         // Act
         onNodeWithTag("language-fa-IR").performClick()
-        waitForText("داشبورد")
+        waitForText("پیشخان")
 
         // Assert
-        onNodeWithTag("scaffold-title").assertTextEquals("داشبورد")
+        onNodeWithTag("scaffold-title").assertTextEquals("پیشخان")
     }
 
     private suspend fun ComposeUiTest.showApp() {

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,18 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import no1.farabank.controls.BalanceEntry
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.controls.LeftToRightInput
 import no1.farabank.generated.resources.Res
-import no1.farabank.generated.resources.bank_account_form_title_creating
-import no1.farabank.generated.resources.bank_account_form_title_updating
 import no1.farabank.generated.resources.label_balance
 import no1.farabank.generated.resources.label_comment
 import no1.farabank.generated.resources.label_customer_id
@@ -84,12 +80,6 @@ fun BankAccountFormScreen(
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
-		Text(
-			text = if (vm.bankAccountValue.value == null) stringResource(Res.string.bank_account_form_title_creating) else stringResource(Res.string.bank_account_form_title_updating),
-			fontSize = TextUnit(24f, TextUnitType.Sp),
-			modifier = Modifier.fillMaxWidth(),
-			fontWeight = FontWeight.Black
-		)
 		vm.loadError.value?.let { message ->
 			Text(
 				text = message,
@@ -168,7 +158,7 @@ fun BankAccountFormScreen(
 							label = inPageDirection { Text(stringResource(Res.string.label_customer_id)) },
 							singleLine = true,
 							modifier = Modifier.fillMaxWidth().testTag("customer-id"),
-							textStyle = TextStyle(textDirection = TextDirection.Ltr),
+							textStyle = TextStyle(fontFamily = LocalTextStyle.current.fontFamily, textDirection = TextDirection.Ltr),
 						)
 					}
 					TextField(

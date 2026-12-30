@@ -27,11 +27,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Install display libraries
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6 libxrender1
-
       - name: Run tests
-        run: xvfb-run ./gradlew :composeApp:jvmTest --stacktrace
+        run: ./gradlew :composeApp:testAndroidHostTest --stacktrace
 
   android:
     name: Android
@@ -90,64 +87,6 @@ jobs:
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest
 
-  windows:
-    name: Windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Windows installers
-        shell: bash
-        run: ./gradlew :composeApp:generateOpenapi :composeApp:packageExe :composeApp:packageMsi --stacktrace
-
-      - name: Upload Windows installers
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            composeApp/build/compose/binaries/main/exe/*.exe
-            composeApp/build/compose/binaries/main/msi/*.msi
-
-  # macos:
-  #   name: macOS
-  #   runs-on: macos-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-
-  #     - name: Setup JDK
-  #       uses: actions/setup-java@v6
-  #       with:
-  #         java-version: "21"
-  #         distribution: microsoft
-  #         cache: gradle
-
-  #     - name: Setup Gradle
-  #       uses: gradle/actions/setup-gradle@v6
-
-  #     - name: Build macOS installers
-  #       run: |
-  #         chmod +x ./gradlew
-  #         ./gradlew :composeApp:generateOpenapi :composeApp:packageDmg :composeApp:packagePkg --stacktrace
-
-  #     - name: Upload macOS installers
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: macos
-  #         if-no-files-found: error
-  #         path: |
-  #           composeApp/build/compose/binaries/main/dmg/*.dmg
-  #           composeApp/build/compose/binaries/main/pkg/*.pkg
 #  ios:
 #    name: iOS
 #    runs-on: macos-latest

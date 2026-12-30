@@ -37,10 +37,8 @@
     <string name="logout">Log out</string>
     <string name="Authenticate_title">Authenticate</string>
     <string name="Dashboard_title">Dashboard</string>
-    <string name="BankAccountForm_title">Creating...</string>
+    <string name="BankAccountForm_title">Creating bank account</string>
     <string name="add_bank_account">Add bank account</string>
-    <string name="bank_account_form_title_creating">Creating...</string>
-    <string name="bank_account_form_title_updating">Updating...</string>
 	<string name="bank_enterprise_error">Please select a bank enterprise</string>
 	<string name="currency_error">Please select a currency</string>
 	<string name="iban_error">Please enter a valid IBAN</string>
@@ -51,7 +49,6 @@
 	<string name="iban_already_exists">There is already a bank account with this IBAN</string>
     <string name="submit">Submit</string>
     <string name="bank_logo">Bank logo</string>
-    <string name="language">Language</string>
     <string name="get_started">Get started</string>
     <string name="login_problem_rejected">You are signed in, but the server refused your access. Please try again later.</string>
     <string name="login_problem_unavailable">Could not complete the login because of a connection or server problem. Please try again.</string>

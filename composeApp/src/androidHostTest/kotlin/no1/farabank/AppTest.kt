@@ -42,8 +42,11 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class AppTest {
     private val deviceLocale = Locale.getDefault()
 
@@ -138,6 +141,7 @@ class AppTest {
         onNodeWithText("Submit").assertIsDisplayed()
         onNodeWithTag("navigate-back").assertIsDisplayed()
         onNodeWithTag("scaffold-title").assertIsDisplayed()
+        onAllNodesWithText("Creating...").assertCountEquals(1)
     }
 
     @Test
@@ -199,7 +203,16 @@ class AppTest {
         onNodeWithTag("open-drawer").performClick()
         waitForIdle()
         val width = onRoot().getUnclippedBoundsInRoot().right
-        assertEquals(0.dp, onNodeWithTag("drawer").getUnclippedBoundsInRoot().left)
+        val drawer = onNodeWithTag("drawer").getUnclippedBoundsInRoot()
+        assertEquals(0.dp, drawer.left)
+        val close = onNodeWithTag("close-drawer").getUnclippedBoundsInRoot()
+        assertTrue(close.left > drawer.right / 2 && close.top < drawer.bottom / 2)
+        for (tag in listOf("language-en-US", "language-fa-IR")) {
+            val icon = onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            assertTrue(icon.right < drawer.right / 2 && icon.top > drawer.bottom / 2, tag)
+        }
+        val logout = onNodeWithTag("logout").getUnclippedBoundsInRoot()
+        assertTrue(logout.left > drawer.right / 2 && logout.top > drawer.bottom / 2)
 
         // Act
         onNodeWithTag("language-fa-IR").performClick()
@@ -207,7 +220,7 @@ class AppTest {
 
         // Assert
         assertEquals(AppLanguage.Persian, settings.language.value)
-        onNodeWithTag("scaffold-title").assertTextEquals("داشبورد")
+        onNodeWithTag("scaffold-title").assertTextEquals("پیشخان")
 
         // Act
         onNodeWithTag("open-drawer").performClick()
@@ -215,6 +228,13 @@ class AppTest {
 
         // Assert
         assertEquals(width, onNodeWithTag("drawer").getUnclippedBoundsInRoot().right)
+
+        // Act
+        onNodeWithTag("close-drawer").performClick()
+        waitForIdle()
+
+        // Assert
+        assertTrue(onNodeWithTag("drawer").getUnclippedBoundsInRoot().left >= width)
     }
 
     @Test

@@ -1,12 +1,8 @@
 package no1.farabank
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,75 +36,71 @@ fun App() {
     val onboardingCompleted by viewModel.onboardingCompleted.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
 
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-    ) {
-        LocalizedContent(language ?: AppLanguage.ofDevice()) {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                val navController: NavHostController = rememberNavController()
-                val currentEntry by navController.currentBackStackEntryAsState()
-                val destination = currentEntry?.destination
-                val path = destination.navigationPath()
-                val signedIn = path is NavigationPaths.Dashboard || path is NavigationPaths.BankAccountForm
-                val title = stringResource(path.title)
-                // The dashboard is the root: other pages open on top of it, and never on top of each other.
-                val navigate: (NavigationPaths) -> Unit = { target ->
-                    navController.navigate(target) {
-                        popUpTo(NavigationPaths.Dashboard) { inclusive = false }
-                        launchSingleTop = true
+    AppTheme(language ?: AppLanguage.ofDevice()) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            val navController: NavHostController = rememberNavController()
+            val currentEntry by navController.currentBackStackEntryAsState()
+            val destination = currentEntry?.destination
+            val path = destination.navigationPath()
+            val signedIn = path is NavigationPaths.Dashboard || path is NavigationPaths.BankAccountForm
+            val title = stringResource(path.title)
+            // The dashboard is the root: other pages open on top of it, and never on top of each other.
+            val navigate: (NavigationPaths) -> Unit = { target ->
+                navController.navigate(target) {
+                    popUpTo(NavigationPaths.Dashboard) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+            val paths = if (signedIn) NavigationPaths.entries else emptyList()
+
+            AppScaffold(
+                title = title,
+                current = path,
+                canNavigateBack = signedIn && navController.previousBackStackEntry != null,
+                onNavigateBack = { navController.popBackStack() },
+                paths = paths,
+                onNavigate = navigate,
+                userName = (state.value as? SessionState.Authenticated)?.user?.name,
+                onLanguageChange = viewModel::setLanguage,
+                onLogout = viewModel::logout,
+            ) { padding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = NavigationPaths.Splash,
+                    modifier = Modifier.padding(padding).padding(5.dp).fillMaxSize(),
+                ) {
+                    composable<NavigationPaths.Splash> {
+                        SplashScreen()
+                    }
+                    composable<NavigationPaths.Onboarding> {
+                        OnboardingScreen(onFinish = viewModel::completeOnboarding)
+                    }
+                    composable<NavigationPaths.Authenticate> {
+                        AuthenticateScreen(viewModel)
+                    }
+                    composable<NavigationPaths.Dashboard> {
+                        DashboardScreen(onNavigate = navigate)
+                    }
+                    composable<NavigationPaths.BankAccountForm> {
+                        BankAccountFormScreen(
+                            onAccountPersisted = {
+                                navigate(NavigationPaths.Dashboard)
+                            },
+                        )
                     }
                 }
-                val paths = if (signedIn) NavigationPaths.entries else emptyList()
 
-                AppScaffold(
-                    title = title,
-                    current = path,
-                    canNavigateBack = signedIn && navController.previousBackStackEntry != null,
-                    onNavigateBack = { navController.popBackStack() },
-                    paths = paths,
-                    onNavigate = navigate,
-                    userName = (state.value as? SessionState.Authenticated)?.user?.name,
-                    onLanguageChange = viewModel::setLanguage,
-                    onLogout = viewModel::logout,
-                ) { padding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = NavigationPaths.Splash,
-                        modifier = Modifier.padding(padding).padding(5.dp).fillMaxSize(),
-                    ) {
-                        composable<NavigationPaths.Splash> {
-                            SplashScreen()
-                        }
-                        composable<NavigationPaths.Onboarding> {
-                            OnboardingScreen(onFinish = viewModel::completeOnboarding)
-                        }
-                        composable<NavigationPaths.Authenticate> {
-                            AuthenticateScreen(viewModel)
-                        }
-                        composable<NavigationPaths.Dashboard> {
-                            DashboardScreen(onNavigate = navigate)
-                        }
-                        composable<NavigationPaths.BankAccountForm> {
-                            BankAccountFormScreen(
-                                onAccountPersisted = {
-                                    navigate(NavigationPaths.Dashboard)
-                                },
-                            )
-                        }
-                    }
+                BindNavigationToBrowser(navController)
 
-                    BindNavigationToBrowser(navController)
-
-                    val start = when (state.value) {
-                        is SessionState.Authenticated -> NavigationPaths.Dashboard
-                        is SessionState.Unauthenticated ->
-                            if (onboardingCompleted) NavigationPaths.Authenticate else NavigationPaths.Onboarding
-                        null -> NavigationPaths.Splash
-                    }
-                    LaunchedEffect(state.value, start) {
-                        navController.navigate(start) {
-                            popUpTo(0)
-                        }
+                val start = when (state.value) {
+                    is SessionState.Authenticated -> NavigationPaths.Dashboard
+                    is SessionState.Unauthenticated ->
+                        if (onboardingCompleted) NavigationPaths.Authenticate else NavigationPaths.Onboarding
+                    null -> NavigationPaths.Splash
+                }
+                LaunchedEffect(state.value, start) {
+                    navController.navigate(start) {
+                        popUpTo(0)
                     }
                 }
             }
