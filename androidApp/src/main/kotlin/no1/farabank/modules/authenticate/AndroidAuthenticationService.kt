@@ -18,6 +18,8 @@ import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.settings.AppSettings
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.CancellationException
@@ -56,6 +58,7 @@ private const val AUTH_TAG = "Auth"
 
 class AndroidAuthenticationService(
 	private val context: Context,
+	private val settings: AppSettings,
 ) : AuthenticationContract, AndroidAuthenticationContract {
 
 	private val issuer = AUTH_REALM_URL.toUri()
@@ -75,13 +78,18 @@ class AndroidAuthenticationService(
 
 	private val sessionState = MutableStateFlow<SessionState>(SessionState.Unauthenticated)
 
+	private val loginProblem = MutableStateFlow<AuthenticationProblem?>(null)
+
 	init {
 		publishSession()
 	}
 
 	override fun sessionFlow(): Flow<SessionState> = sessionState.asStateFlow()
 
+	override fun loginProblemFlow(): Flow<AuthenticationProblem?> = loginProblem.asStateFlow()
+
 	override suspend fun login(callback: (() -> Unit)?) {
+		loginProblem.value = null
 		// 1. Get Keycloak OIDC configuration
 		val configuration = getConfig()
 
@@ -133,6 +141,8 @@ class AndroidAuthenticationService(
 		authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
 			if (tokenResponse == null) {
 				Log.e(AUTH_TAG, "Token request failed", ex)
+				loginProblem.value = AuthenticationProblem.Unavailable
+				onEnd?.invoke()
 				return@performTokenRequest
 			}
 			Log.d(AUTH_TAG, "Token response received")
@@ -140,6 +150,7 @@ class AndroidAuthenticationService(
 			runBlocking {
 				val config = apiClientConfiguration(
 					baseUrl = API_URL,
+					languageTag = settings.languageTag(),
 					httpClientAuthorization = {
 						defaultRequest {
 							header("Authorization", "Bearer ${tokenResponse.accessToken}")
@@ -150,7 +161,11 @@ class AndroidAuthenticationService(
 				val api = CurrentPublicClient(config)
 				when (val user = api.getV1PublicCurrentProfile(API_CLIENT_ID)) {
 					is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
-					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> throw Exception("Unable to get user details. ${user.statusCode}")
+					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> {
+						Log.e(AUTH_TAG, "Unable to get user details. ${user.statusCode}")
+						loginProblem.value = AuthenticationProblem.ofProfileStatus(user.statusCode)
+						onEnd?.invoke()
+					}
 				}
 			}
 		}
@@ -179,7 +194,7 @@ class AndroidAuthenticationService(
 			throw CancellationException("Session is not active")
 		}
 
-		val clientConfiguration = apiClientConfiguration(baseUrl = API_URL, httpClientAuthorization = {
+		val clientConfiguration = apiClientConfiguration(baseUrl = API_URL, languageTag = settings.languageTag(), httpClientAuthorization = {
 			defaultRequest {
 				header("Authorization", "Bearer $accessToken")
 			}
@@ -235,6 +250,7 @@ class AndroidAuthenticationService(
 	override fun logout() {
 		clearAuthState()
 		clearUserDetails()
+		loginProblem.value = null
 		publishSession()
 	}
 

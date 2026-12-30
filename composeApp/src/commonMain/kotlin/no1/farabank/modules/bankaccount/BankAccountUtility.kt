@@ -18,6 +18,7 @@ fun BankAccountEntity.portable(): BankAccountPublicPortable {
 		this.HelperName,
 		this.HolderName,
 		this.Iban,
-		Number,//this.updated?.let { Instant.fromEpochMilliseconds(it) },
+		syncForced = SyncForced,
+		number = Number,//this.updated?.let { Instant.fromEpochMilliseconds(it) },
 	)
 }

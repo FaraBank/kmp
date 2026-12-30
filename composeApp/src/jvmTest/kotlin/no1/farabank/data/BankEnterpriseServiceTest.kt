@@ -34,7 +34,7 @@ class BankEnterpriseServiceTest {
 		// Arrange
         val engine = MockEngine { request ->
             assertEquals("https://api.test/v1/Public/BankEnterprises", request.url.toString())
-            assertEquals(BuildConfig.API_CLIENT_ID, request.headers["X-FB-CLIENT"])
+            assertEquals(BuildConfig.API_CLIENT_ID, request.headers["api-client"])
             assertEquals("Bearer access-token", request.headers[HttpHeaders.Authorization])
             respond(
                 content = """

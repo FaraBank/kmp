@@ -18,12 +18,14 @@ class FakeAuthentication(
     initialState: SessionState = SessionState.Unauthenticated,
     private val loggedInState: SessionState = authenticatedSession(),
     private val clientConfiguration: ClientConfiguration? = null,
+    var loginFailure: Exception? = null,
 ) : AuthenticationContract {
     var session: SessionState = initialState
 
     override fun state(): SessionState = session
 
     override suspend fun login(callback: (() -> Unit)?) {
+        loginFailure?.let { throw it }
         session = loggedInState
         callback?.invoke()
     }
@@ -52,22 +54,28 @@ class FakeBankAccountContract : BankAccountContract {
     override suspend fun byIban(iban: String): BankAccountPublicPortable? = null
 }
 
-class FakeBankEnterpriseContract : BankEnterpriseContract {
+class FakeBankEnterpriseContract(private val failure: Exception? = null) : BankEnterpriseContract {
     override suspend fun databaseItems(): List<BankEnterprisePublicPortable> = emptyList()
 
     override suspend fun remoteItems(): List<BankEnterprisePublicPortable> = emptyList()
 
     override fun itemsFlow(): Flow<List<BankEnterprisePublicPortable>> = flowOf(emptyList())
 
-    override fun refreshingItemsFlow(): Flow<List<BankEnterprisePublicPortable>> = flow { emit(emptyList()) }
+    override fun refreshingItemsFlow(): Flow<List<BankEnterprisePublicPortable>> = flow {
+        failure?.let { throw it }
+        emit(emptyList())
+    }
 }
 
-class FakeCurrencyContract : CurrencyContract {
+class FakeCurrencyContract(private val failure: Exception? = null) : CurrencyContract {
     override suspend fun databaseItems(): List<CurrencyPublicPortable> = emptyList()
 
     override suspend fun remoteItems(): List<CurrencyPublicPortable> = emptyList()
 
     override fun itemsFlow(): Flow<List<CurrencyPublicPortable>> = flowOf(emptyList())
 
-    override fun refreshingItemsFlow(): Flow<List<CurrencyPublicPortable>> = flow { emit(emptyList()) }
+    override fun refreshingItemsFlow(): Flow<List<CurrencyPublicPortable>> = flow {
+        failure?.let { throw it }
+        emit(emptyList())
+    }
 }

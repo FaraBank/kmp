@@ -40,6 +40,9 @@ class AuthCallbackActivity : ComponentActivity() {
                     startActivity(Intent(this@AuthCallbackActivity, MainActivity::class.java))
                 }
             }
+        } else if (exception != null) {
+            // Dismissed: go back to the login page instead of loading forever.
+            finish()
         }
     }
 }

@@ -10,9 +10,9 @@ import kotlinx.serialization.Transient
 import no1.farabank.generated.resources.Authenticate_title
 import no1.farabank.generated.resources.BankAccountForm_title
 import no1.farabank.generated.resources.Dashboard_title
-import no1.farabank.generated.resources.Preparing_title
 import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.add_bank_account
+import no1.farabank.generated.resources.app_name
 import org.jetbrains.compose.resources.StringResource
 
 @Serializable
@@ -27,12 +27,14 @@ sealed class NavigationPaths {
     @Transient open val tabIndex: Int = 0
     @Transient open val tabSupport: Boolean = false
 
-    open fun backable(): Boolean = true
+    /** False for full-screen pages without the app bar, tabs and drawer. */
+    @Transient open val scaffoldSupport: Boolean = true
 
     companion object {
         val entries: List<NavigationPaths>
             get() = listOf(
-                Preparing,
+                Splash,
+                Onboarding,
                 Authenticate,
                 Dashboard,
                 BankAccountForm,
@@ -40,8 +42,17 @@ sealed class NavigationPaths {
     }
 
     @Serializable
-	object Preparing : NavigationPaths() {
-        override val title: StringResource = Res.string.Preparing_title
+	@SerialName("splash")
+	object Splash : NavigationPaths() {
+        override val title: StringResource = Res.string.app_name
+        override val scaffoldSupport: Boolean = false
+    }
+
+    @Serializable
+	@SerialName("onboarding")
+	object Onboarding : NavigationPaths() {
+        override val title: StringResource = Res.string.app_name
+        override val scaffoldSupport: Boolean = false
     }
 
     @Serializable
@@ -76,7 +87,5 @@ sealed class NavigationPaths {
         override val tabIcon: ImageVector = Icons.Filled.AccountBalance
         override val tabIndex: Int = 1
         override val tabSupport: Boolean = true
-
-        override fun backable(): Boolean = false
     }
 }

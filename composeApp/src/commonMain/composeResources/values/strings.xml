@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">FaraBank(KMP)</string>
     <string name="login_or_register">Login or Register</string>
-    <string name="checking_session">Checking if you are logged in or not...</string>
     <string name="label_account_name">Account Name</string>
     <string name="placeholder_account_name">Like Salary, Savings, etc.</string>
     <string name="label_holder_name">Holder Name</string>
@@ -36,7 +35,6 @@
     <string name="open_drawer">Menu</string>
     <string name="close_drawer">Close drawer</string>
     <string name="logout">Log out</string>
-    <string name="Preparing_title">Loading...</string>
     <string name="Authenticate_title">Authenticate</string>
     <string name="Dashboard_title">Dashboard</string>
     <string name="BankAccountForm_title">Creating...</string>
@@ -51,4 +49,12 @@
 	<string name="bank_account_form_submit_failed_without_known_reason">Bank account request was rejected with unknown reason</string>
 	<string name="bank_account_form_submit_exceptioned">Bank account request was failed. Check internet connection.</string>
 	<string name="iban_already_exists">There is already a bank account with this IBAN</string>
+    <string name="submit">Submit</string>
+    <string name="bank_logo">Bank logo</string>
+    <string name="language">Language</string>
+    <string name="get_started">Get started</string>
+    <string name="login_problem_rejected">You are signed in, but the server refused your access. Please try again later.</string>
+    <string name="login_problem_unavailable">Could not complete the login because of a connection or server problem. Please try again.</string>
+    <string name="load_rejected">You are signed in, but the server refused to load banks and currencies. Please try again later.</string>
+    <string name="load_failed">Could not load banks and currencies. Check your internet connection.</string>
 </resources>

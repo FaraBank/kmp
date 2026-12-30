@@ -3,12 +3,17 @@ package no1.farabank
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,24 +21,32 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.modules.dashboard.DashboardViewModel
+import no1.farabank.settings.AppLanguage
+import no1.farabank.settings.AppSettings
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.FakeBankAccountContract
 import no1.farabank.testing.FakeBankEnterpriseContract
 import no1.farabank.testing.FakeCurrencyContract
 import no1.farabank.testing.WithTestOwners
 import no1.farabank.testing.authenticatedSession
+import no1.farabank.testing.testSettings
 import no1.farabank.vm.AppViewModel
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class AppTest {
+    private val deviceLocale = Locale.getDefault()
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -42,6 +55,7 @@ class AppTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+        Locale.setDefault(deviceLocale)
         if (GlobalContext.getOrNull() != null) {
             stopKoin()
         }
@@ -148,11 +162,87 @@ class AppTest {
         onAllNodesWithText("Submit").assertCountEquals(0)
     }
 
-    private fun startApp(auth: FakeAuthentication) {
+    @Test
+    fun `when the app is opened for the first time, then onboarding comes before login`() = runComposeUiTest {
+        // Arrange
+        val settings = testSettings(onboardingCompleted = false)
+        startApp(FakeAuthentication(), settings)
+        setContent {
+            WithTestOwners {
+                App()
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("onboarding").assertIsDisplayed()
+        onAllNodesWithTag("scaffold-title").assertCountEquals(0)
+
+        // Act
+        onNodeWithTag("finish-onboarding").performClick()
+        waitForIdle()
+
+        // Assert
+        onNodeWithText("Login or Register").assertIsDisplayed()
+        assertTrue(settings.onboardingCompleted.value)
+    }
+
+    @Test
+    fun `when Persian is chosen, then the app is translated and the drawer opens from the right`() = runComposeUiTest {
+        // Arrange
+        val settings = testSettings()
+        startApp(FakeAuthentication(initialState = authenticatedSession()), settings)
+        setContent {
+            WithTestOwners {
+                App()
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("open-drawer").performClick()
+        waitForIdle()
+        val width = onRoot().getUnclippedBoundsInRoot().right
+        assertEquals(0.dp, onNodeWithTag("drawer").getUnclippedBoundsInRoot().left)
+
+        // Act
+        onNodeWithTag("language-fa").performClick()
+        waitForIdle()
+
+        // Assert
+        assertEquals(AppLanguage.Persian, settings.language.value)
+        onNodeWithTag("scaffold-title").assertTextEquals("داشبورد")
+
+        // Act
+        onNodeWithTag("open-drawer").performClick()
+        waitForIdle()
+
+        // Assert
+        assertEquals(width, onNodeWithTag("drawer").getUnclippedBoundsInRoot().right)
+    }
+
+    @Test
+    fun `when log out is pressed in the drawer, then the login screen is shown`() = runComposeUiTest {
+        // Arrange
+        startApp(FakeAuthentication(initialState = authenticatedSession()))
+        setContent {
+            WithTestOwners {
+                App()
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("open-drawer").performClick()
+        waitForIdle()
+
+        // Act
+        onNodeWithTag("logout").performClick()
+        waitForIdle()
+
+        // Assert
+        onNodeWithText("Login or Register").assertIsDisplayed()
+    }
+
+    private fun startApp(auth: FakeAuthentication, settings: AppSettings = testSettings()) {
         startKoin {
             modules(
                 module {
-                    viewModel { AppViewModel(auth) }
+                    viewModel { AppViewModel(auth, settings) }
                     viewModel { DashboardViewModel(auth) }
                     viewModel {
                         BankAccountFormViewModel(

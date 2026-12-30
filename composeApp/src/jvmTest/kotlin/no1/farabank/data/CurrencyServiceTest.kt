@@ -28,7 +28,7 @@ class CurrencyServiceTest {
         val rialId = "33333333-3333-4333-8333-333333333333"
         val engine = MockEngine { request ->
             assertEquals("https://api.test/v1/Public/Currencies", request.url.toString())
-            assertEquals(BuildConfig.API_CLIENT_ID, request.headers["X-FB-CLIENT"])
+            assertEquals(BuildConfig.API_CLIENT_ID, request.headers["api-client"])
             assertEquals("Bearer access-token", request.headers[HttpHeaders.Authorization])
             respond(
                 content = """

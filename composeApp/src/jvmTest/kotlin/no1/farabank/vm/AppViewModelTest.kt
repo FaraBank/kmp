@@ -1,5 +1,6 @@
 package no1.farabank.vm
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,8 +10,11 @@ import kotlinx.coroutines.test.setMain
 import no1.farabank.api.client.ClientConfiguration
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.modules.authentication.AuthenticationProblemException
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.authenticatedSession
+import no1.farabank.testing.testSettings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,7 +37,7 @@ class AppViewModelTest {
     fun `when the view model starts, then it uses the authentication provider state`() {
         // Arrange
         val authenticated = authenticatedSession()
-        val viewModel = AppViewModel(FakeAuthentication(initialState = authenticated))
+        val viewModel = AppViewModel(FakeAuthentication(initialState = authenticated), testSettings())
 
         // Act
         val session = viewModel.sessionState.value
@@ -46,7 +50,7 @@ class AppViewModelTest {
     fun `when checkState runs, then it reads the latest provider state`() {
         // Arrange
         val auth = FakeAuthentication()
-        val viewModel = AppViewModel(auth)
+        val viewModel = AppViewModel(auth, testSettings())
         val authenticated = authenticatedSession()
         auth.session = authenticated
 
@@ -62,7 +66,7 @@ class AppViewModelTest {
         // Arrange
         val authenticated = authenticatedSession()
         val auth = FakeAuthentication(loggedInState = authenticated)
-        val viewModel = AppViewModel(auth)
+        val viewModel = AppViewModel(auth, testSettings())
 
         // Act
         viewModel.login()
@@ -76,7 +80,7 @@ class AppViewModelTest {
     fun `when login is in progress, then the button stays disabled until logout`() {
         // Arrange
         val auth = GateAuthentication()
-        val viewModel = AppViewModel(auth)
+        val viewModel = AppViewModel(auth, testSettings())
 
         // Act
         viewModel.login()
@@ -110,7 +114,7 @@ class AppViewModelTest {
     fun `when login is cancelled, then the button is enabled`() {
         // Arrange
         val auth = GateAuthentication(failWith = IllegalStateException("cancelled"))
-        val viewModel = AppViewModel(auth)
+        val viewModel = AppViewModel(auth, testSettings())
 
         // Act
         viewModel.login()
@@ -127,10 +131,49 @@ class AppViewModelTest {
     }
 
     @Test
+    fun `when the server refuses a signed-in user, then the problem is published`() {
+        // Arrange
+        val failure = AuthenticationProblemException(AuthenticationProblem.ofProfileStatus(204), "refused")
+        val viewModel = AppViewModel(FakeAuthentication(loginFailure = failure), testSettings())
+
+        // Act
+        viewModel.login()
+
+        // Assert
+        assertEquals(AuthenticationProblem.Rejected, viewModel.loginProblem.value)
+        assertEquals(false, viewModel.loginInProgress.value)
+    }
+
+    @Test
+    fun `when login fails for another reason, then it is reported as unavailable`() {
+        // Arrange
+        val viewModel = AppViewModel(FakeAuthentication(loginFailure = IllegalStateException("offline")), testSettings())
+
+        // Act
+        viewModel.login()
+
+        // Assert
+        assertEquals(AuthenticationProblem.Unavailable, viewModel.loginProblem.value)
+    }
+
+    @Test
+    fun `when the user dismisses the login, then no problem is shown`() {
+        // Arrange
+        val viewModel = AppViewModel(FakeAuthentication(loginFailure = CancellationException("dismissed")), testSettings())
+
+        // Act
+        viewModel.login()
+
+        // Assert
+        assertEquals(null, viewModel.loginProblem.value)
+        assertEquals(false, viewModel.loginInProgress.value)
+    }
+
+    @Test
     fun `when logout runs, then the session is cleared`() {
         // Arrange
         val auth = FakeAuthentication(initialState = authenticatedSession())
-        val viewModel = AppViewModel(auth)
+        val viewModel = AppViewModel(auth, testSettings())
 
         // Act
         viewModel.logout()

@@ -135,7 +135,10 @@ class BankAccountFormViewModelTest {
                       "currency":"IRR",
                       "name":"Salary",
                       "iban":"IR820540102680020817909002",
-                      "customerID":"C-1"
+                      "customerID":"C-1",
+                      "balanceLastUpdate":null,
+                      "created":"2026-12-30T11:01:23.1234567Z",
+                      "updated":"2026-12-30T11:01:23.1234567Z"
                     }
                 """.trimIndent(),
                 status = HttpStatusCode.OK,
@@ -159,7 +162,6 @@ class BankAccountFormViewModelTest {
         assertEquals(false, accounts.persisted.last().syncForced)
         assertEquals(saved.globalID, viewModel.bankAccountValue.value?.globalID)
         assertTrue(viewModel.accountPersisted.value)
-        assertNull(viewModel.toastMessage.value)
         assertNull(viewModel.submitError.value)
         engine.close()
     }
@@ -183,8 +185,9 @@ class BankAccountFormViewModelTest {
         awaitSubmit(viewModel)
 
         // Assert
-        assertEquals("Bank account request was rejected", viewModel.toastMessage.value)
-        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("Bank account request was rejected", viewModel.submitError.value)
+        assertEquals(false, viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", viewModel.ibanValue.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
         engine.close()
     }
@@ -208,8 +211,9 @@ class BankAccountFormViewModelTest {
         awaitSubmit(viewModel)
 
         // Assert
-        assertEquals("Bank account request was rejected with unknown reason", viewModel.toastMessage.value)
-        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("Bank account request was rejected with unknown reason", viewModel.submitError.value)
+        assertEquals(false, viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", viewModel.ibanValue.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
         engine.close()
     }
@@ -224,9 +228,37 @@ class BankAccountFormViewModelTest {
         viewModel.submit()
 
         // Assert
-        assertEquals("runAuthenticated is not used in this test", viewModel.toastMessage.value)
-        assertTrue(viewModel.accountPersisted.value)
+        assertEquals("runAuthenticated is not used in this test", viewModel.submitError.value)
+        assertEquals(false, viewModel.accountPersisted.value)
+        assertEquals("IR820540102680020817909002", viewModel.ibanValue.value)
         assertEquals("IR820540102680020817909002", accounts.persisted.single().iban)
+    }
+
+    @Test
+    fun `when a rejected form is submitted again, then the same account is sent and saved`() = runTest {
+        // Arrange
+        useMainDispatcher()
+        val accounts = FakeBankAccountContract()
+        var status = HttpStatusCode.Forbidden
+        val engine = MockEngine {
+            respond("{}", status, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val viewModel = filledViewModel(accounts, authentication(engine))
+        viewModel.submit()
+        awaitSubmit(viewModel)
+        assertEquals(false, viewModel.accountPersisted.value)
+
+        // Act
+        status = HttpStatusCode.OK
+        viewModel.submitInternal()
+
+        // Assert
+        assertTrue(viewModel.accountPersisted.value)
+        assertNull(viewModel.submitError.value)
+        assertEquals("", viewModel.ibanError.value)
+        assertEquals(1, accounts.persisted.map { it.globalID }.distinct().size)
+        assertEquals(false, accounts.persisted.last().syncForced)
+        engine.close()
     }
 
     @Test
@@ -263,7 +295,7 @@ class BankAccountFormViewModelTest {
 
     private fun TestScope.awaitSubmit(viewModel: BankAccountFormViewModel) {
         val deadline = System.nanoTime() + 2_000_000_000L
-        while (!viewModel.accountPersisted.value && System.nanoTime() < deadline) {
+        while (!viewModel.accountPersisted.value && viewModel.submitError.value == null && System.nanoTime() < deadline) {
             advanceUntilIdle()
             Thread.sleep(20)
         }

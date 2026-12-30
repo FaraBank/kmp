@@ -40,6 +40,7 @@ import no1.farabank.BuildConfig.API_CLIENT_ID
 import no1.farabank.BuildConfig.API_URL
 import no1.farabank.api.model.BankEnterprisePublicPortable
 import no1.farabank.generated.resources.Res
+import no1.farabank.generated.resources.bank_logo
 import no1.farabank.generated.resources.banks_unavailable
 import no1.farabank.generated.resources.choose_bank
 import no1.farabank.generated.resources.label_bank
@@ -202,10 +203,10 @@ fun BankIcon(
 	modifier: Modifier = Modifier.width(48.dp).height(48.dp),
 ) {
 	if (bank?.logo?.isNotBlank() == true) {
-		val logo = API_URL + bank.logo + "?X-FB-CLIENT=" + API_CLIENT_ID.encodeURLParameter()
+		val logo = API_URL + bank.logo + "?api-client=" + API_CLIENT_ID.encodeURLParameter()
 		AsyncImage(
 			model = logo,
-			contentDescription = "Remote image",
+			contentDescription = stringResource(Res.string.bank_logo),
 			modifier = modifier,
 			contentScale = ContentScale.Fit,
 		)

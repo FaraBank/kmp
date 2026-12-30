@@ -60,10 +60,11 @@ class AuthCallbackActivityTest {
         val intent = AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW.toIntent()
 
         // Act
-        Robolectric.buildActivity(AuthCallbackActivity::class.java, intent).setup()
+        val activity = Robolectric.buildActivity(AuthCallbackActivity::class.java, intent).setup().get()
 
         // Assert
         assertEquals(0, authentication.calls)
+        assertTrue(activity.isFinishing)
     }
 
     @Test

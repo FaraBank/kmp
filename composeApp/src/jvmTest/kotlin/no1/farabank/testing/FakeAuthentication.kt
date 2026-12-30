@@ -9,6 +9,7 @@ class FakeAuthentication(
     initialState: SessionState = SessionState.Unauthenticated,
     private val loggedInState: SessionState = authenticatedSession(),
     private val clientConfiguration: ClientConfiguration? = null,
+    private val loginFailure: Exception? = null,
 ) : AuthenticationContract {
     var session: SessionState = initialState
     var loginCount: Int = 0
@@ -18,6 +19,7 @@ class FakeAuthentication(
 
     override suspend fun login(callback: (() -> Unit)?) {
         loginCount += 1
+        loginFailure?.let { throw it }
         session = loggedInState
         callback?.invoke()
     }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import no1.farabank.api.ApiRejectedException
 import no1.farabank.BuildConfig
 import no1.farabank.IoDispatcher
 import no1.farabank.api.client.CurrenciesPublicClient
@@ -24,7 +25,7 @@ class CurrencyService(private val currencyQueries: CurrencyQueries, private val 
 		return authentication.runAuthenticated { client ->
 			when (val response = CurrenciesPublicClient(client).getV1PublicCurrencies(BuildConfig.API_CLIENT_ID)) {
 				is CurrenciesPublicClient.GetV1PublicCurrenciesResponseSuccess -> response.body
-				is CurrenciesPublicClient.GetV1PublicCurrenciesResponseFailure -> error("Currencies request was rejected")
+				is CurrenciesPublicClient.GetV1PublicCurrenciesResponseFailure -> throw ApiRejectedException("Currencies request was rejected")
 				is CurrenciesPublicClient.GetV1PublicCurrenciesResponseUnknownFailure -> error("Currencies request failed (${response.statusCode})")
 			}
 		}

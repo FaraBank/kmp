@@ -2,7 +2,9 @@ package no1.farabank.modules.authenticate
 
 import cocoapods.AppAuth.OIDAuthState
 import cocoapods.AppAuth.OIDErrorCodeOAuthTokenInvalidGrant
+import cocoapods.AppAuth.OIDErrorCodeUserCanceledAuthorizationFlow
 import cocoapods.AppAuth.OIDExternalUserAgentSessionProtocol
+import cocoapods.AppAuth.OIDGeneralErrorDomain
 import cocoapods.AppAuth.OIDOAuthTokenErrorDomain
 import cocoapods.AppAuth.OIDAuthorizationRequest
 import cocoapods.AppAuth.OIDAuthorizationResponse
@@ -39,6 +41,9 @@ import no1.farabank.api.client.CurrentPublicClient
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.modules.authentication.AuthenticationProblemException
+import no1.farabank.settings.AppSettings
 import platform.Foundation.NSKeyedArchiver
 import platform.Foundation.NSKeyedUnarchiver
 import platform.Foundation.NSSelectorFromString
@@ -73,6 +78,7 @@ fun resumeAuthorizationFlow(url: NSURL): Boolean {
 @OptIn(ExperimentalForeignApi::class)
 class IosAuthenticationService(
 	private val viewController: UIViewController,
+	private val settings: AppSettings,
 ) : AuthenticationContract {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -166,7 +172,13 @@ class IosAuthenticationService(
 				return@authStateByPresentingAuthorizationRequest
 			}
 			if (state == null) {
-				continuation.resumeWithException(Exception("Keycloak authorization failed: $error"))
+				continuation.resumeWithException(
+					if (error != null && isDismissed(error)) {
+						CancellationException("Login was dismissed")
+					} else {
+						Exception("Keycloak authorization failed: $error")
+					}
+				)
 				return@authStateByPresentingAuthorizationRequest
 			}
 
@@ -294,7 +306,10 @@ class IosAuthenticationService(
 					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> {
 						if (continuation.isActive) {
 							continuation.resumeWithException(
-								IllegalStateException("Unable to get user details. ${user.statusCode}")
+								AuthenticationProblemException(
+									AuthenticationProblem.ofProfileStatus(user.statusCode),
+									"Unable to get user details. ${user.statusCode}",
+								)
 							)
 						}
 					}
@@ -349,6 +364,7 @@ class IosAuthenticationService(
 
 	private fun authorizedClient(accessToken: String): ClientConfiguration = apiClientConfiguration(
 		baseUrl = API_URL,
+		languageTag = settings.languageTag(),
 		// CIO cannot open TLS sessions on Kotlin/Native.
 		engine = Darwin,
 		httpClientAuthorization = {
@@ -368,6 +384,10 @@ class IosAuthenticationService(
 		val json = Json.encodeToString(user)
 		NSUserDefaults.standardUserDefaults.setObject(value = json, forKey = USER_DETAILS_KEY)
 		publishSession()
+	}
+
+	private fun isDismissed(error: platform.Foundation.NSError): Boolean {
+		return error.domain == OIDGeneralErrorDomain && error.code == OIDErrorCodeUserCanceledAuthorizationFlow
 	}
 
 	private fun isInvalidGrant(error: platform.Foundation.NSError): Boolean {
