@@ -202,7 +202,7 @@ class AppTest {
         assertEquals(0.dp, onNodeWithTag("drawer").getUnclippedBoundsInRoot().left)
 
         // Act
-        onNodeWithTag("language-fa").performClick()
+        onNodeWithTag("language-fa-IR").performClick()
         waitForIdle()
 
         // Assert

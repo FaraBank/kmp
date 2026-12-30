@@ -1,12 +1,13 @@
 package no1.farabank
 
 import android.app.Application
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authenticate.AndroidAuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.modules.authentication.AuthenticationProblemException
 import no1.farabank.modules.bankaccount.BankAccountContract
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
@@ -35,8 +36,6 @@ internal object UiTestAuthentication : AuthenticationContract {
 
     override fun sessionFlow() = delegate.sessionFlow()
 
-    override fun loginProblemFlow() = delegate.loginProblemFlow()
-
     override suspend fun login(callback: (() -> Unit)?) = delegate.login(callback)
 
     override suspend fun <T> runAuthenticated(
@@ -63,23 +62,18 @@ internal class FakeAuthentication(
 ) : AuthenticationContract {
     var session: SessionState = initialState
     var loginOutcome: LoginOutcome = LoginOutcome.Success
-    private val loginProblem = MutableStateFlow<AuthenticationProblem?>(null)
-
-    override fun loginProblemFlow() = loginProblem
 
     override fun state(): SessionState = session
 
     override suspend fun login(callback: (() -> Unit)?) {
-        // Like the real service, a refusal is published by the login callback instead of being thrown.
-        loginProblem.value = null
         when (loginOutcome) {
             LoginOutcome.Success -> {
                 session = authenticatedSession()
                 callback?.invoke()
             }
-            LoginOutcome.Refused -> loginProblem.value = AuthenticationProblem.Rejected
-            LoginOutcome.Unavailable -> loginProblem.value = AuthenticationProblem.Unavailable
-            LoginOutcome.Dismissed -> Unit
+            LoginOutcome.Refused -> throw AuthenticationProblemException(AuthenticationProblem.Rejected, "refused")
+            LoginOutcome.Unavailable -> throw IllegalStateException("offline")
+            LoginOutcome.Dismissed -> throw CancellationException("dismissed")
         }
     }
 
@@ -128,7 +122,8 @@ private val uiTestModule = module {
             override fun refreshingItemsFlow() = UiTestLoading.items<no1.farabank.api.model.CurrencyPublicPortable>()
         }
     }
-    viewModel { AppViewModel(get(), testSettings()) }
+    single { testSettings() }
+    viewModel { AppViewModel(get(), get()) }
     viewModel { DashboardViewModel(get()) }
     viewModel { BankAccountFormViewModel(get(), get(), get(), get()) }
 }

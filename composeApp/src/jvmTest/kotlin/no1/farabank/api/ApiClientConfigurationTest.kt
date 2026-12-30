@@ -30,21 +30,22 @@ class ApiClientConfigurationTest {
         }
 
         // Assert
-        assertEquals(listOf<List<String>?>(listOf("fa"), listOf("en")), engine.languages)
+        assertEquals(listOf<List<String>?>(listOf("fa-IR"), listOf("en-US")), engine.languages)
     }
 
     @Test
-    fun `when no language is chosen, then the device language is used`() {
+    fun `when no language is chosen, then a supported device language is used and others become English`() {
         // Arrange
         val previous = Locale.getDefault()
         try {
-            Locale.setDefault(Locale.forLanguageTag("fa-IR"))
-
             // Act
-            val tag = testSettings().languageTag()
+            val tags = listOf("fa-IR", "fa", "fa-AF", "en-GB", "de-DE").map { device ->
+                Locale.setDefault(Locale.forLanguageTag(device))
+                testSettings().languageTag()
+            }
 
             // Assert
-            assertEquals("fa-IR", tag)
+            assertEquals(listOf("fa-IR", "fa-IR", "fa-IR", "en-US", "en-US"), tags)
         } finally {
             Locale.setDefault(previous)
         }

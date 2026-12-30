@@ -11,17 +11,13 @@ import no1.farabank.settings.AppLanguage
 import no1.farabank.settings.LocalAppLocale
 import org.jetbrains.compose.resources.stringResource
 
-/** Shows [content] in [language], or in the device language when it is null. */
+/** Shows [content] in [language]. */
 @Composable
-fun LocalizedContent(language: AppLanguage? = null, content: @Composable () -> Unit) {
+fun LocalizedContent(language: AppLanguage, content: @Composable () -> Unit) {
     // Changing the language rebuilds the content, so every string and the layout direction are read again.
     key(language) {
-        if (language == null) {
+        CompositionLocalProvider(LocalAppLocale provides language.tag) {
             DirectedContent(content)
-        } else {
-            CompositionLocalProvider(LocalAppLocale provides language.tag) {
-                DirectedContent(content)
-            }
         }
     }
 }

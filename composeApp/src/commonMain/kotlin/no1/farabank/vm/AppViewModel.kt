@@ -33,9 +33,6 @@ class AppViewModel(
         viewModelScope.launch {
             authenticationProvider.sessionFlow().collect { _sessionState.value = it }
         }
-        viewModelScope.launch {
-            authenticationProvider.loginProblemFlow().collect { _loginProblem.value = it }
-        }
         checkState()
     }
 

@@ -19,10 +19,12 @@ import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authentication.AuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.modules.authentication.AuthenticationProblemException
 import no1.farabank.settings.AppSettings
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +80,8 @@ class AndroidAuthenticationService(
 
 	private val sessionState = MutableStateFlow<SessionState>(SessionState.Unauthenticated)
 
-	private val loginProblem = MutableStateFlow<AuthenticationProblem?>(null)
+	/** The login that waits for [finishLogin], which [AuthCallbackActivity] calls when the browser is done. */
+	private var pendingLogin: CompletableDeferred<Unit>? = null
 
 	init {
 		publishSession()
@@ -86,10 +89,7 @@ class AndroidAuthenticationService(
 
 	override fun sessionFlow(): Flow<SessionState> = sessionState.asStateFlow()
 
-	override fun loginProblemFlow(): Flow<AuthenticationProblem?> = loginProblem.asStateFlow()
-
 	override suspend fun login(callback: (() -> Unit)?) {
-		loginProblem.value = null
 		// 1. Get Keycloak OIDC configuration
 		val configuration = getConfig()
 
@@ -107,11 +107,17 @@ class AndroidAuthenticationService(
 			.setScopes("openid", "profile", "email")
 			.build()
 
+		val login = CompletableDeferred<Unit>()
+		pendingLogin?.cancel()
+		pendingLogin = login
 		authService.performAuthorizationRequest(
 			request,
 			PendingIntent.getActivity(context, 1001, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE),
 			PendingIntent.getActivity(context, 1002, Intent(context, AuthCallbackActivity::class.java), PendingIntent.FLAG_MUTABLE)
 		)
+
+		// 4. Wait until finishLogin reports the result
+		login.await()
 	}
 
 	override fun state(): SessionState {
@@ -133,6 +139,11 @@ class AndroidAuthenticationService(
 	override suspend fun finishLogin(response: Any?, exception: Throwable?, onEnd: (() -> Unit)?) {
 		Log.i(AUTH_TAG, "login finish starts")
 		if (response !is AuthorizationResponse) {
+			when {
+				exception == null -> Unit
+				isDismissed(exception) -> pendingLogin?.cancel(CancellationException("Login was dismissed"))
+				else -> pendingLogin?.completeExceptionally(exception)
+			}
 			return
 		}
 		// The authorization response carries the issuer configuration and client id.
@@ -141,7 +152,7 @@ class AndroidAuthenticationService(
 		authService.performTokenRequest(response.createTokenExchangeRequest()) { tokenResponse, ex ->
 			if (tokenResponse == null) {
 				Log.e(AUTH_TAG, "Token request failed", ex)
-				loginProblem.value = AuthenticationProblem.Unavailable
+				pendingLogin?.completeExceptionally(ex ?: IllegalStateException("Token request failed"))
 				onEnd?.invoke()
 				return@performTokenRequest
 			}
@@ -163,7 +174,12 @@ class AndroidAuthenticationService(
 					is CurrentPublicClient.GetV1PublicCurrentProfileResponseSuccess -> persistUser(user.body, onEnd)
 					is CurrentPublicClient.GetV1PublicCurrentProfileResponseUnknownFailure -> {
 						Log.e(AUTH_TAG, "Unable to get user details. ${user.statusCode}")
-						loginProblem.value = AuthenticationProblem.ofProfileStatus(user.statusCode)
+						pendingLogin?.completeExceptionally(
+							AuthenticationProblemException(
+								AuthenticationProblem.ofProfileStatus(user.statusCode),
+								"Unable to get user details. ${user.statusCode}",
+							)
+						)
 						onEnd?.invoke()
 					}
 				}
@@ -178,6 +194,7 @@ class AndroidAuthenticationService(
 			putString(USER_DETAILS_KEY, Json.encodeToString(user))
 		}
 		publishSession()
+		pendingLogin?.complete(Unit)
 		onEnd?.invoke()
 	}
 
@@ -250,7 +267,6 @@ class AndroidAuthenticationService(
 	override fun logout() {
 		clearAuthState()
 		clearUserDetails()
-		loginProblem.value = null
 		publishSession()
 	}
 
@@ -339,6 +355,10 @@ class AndroidAuthenticationService(
 			connectionBuilder
 		)
 	}
+
+	private fun isDismissed(exception: Throwable): Boolean =
+		exception == AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW ||
+			exception == AuthorizationException.GeneralErrors.PROGRAM_CANCELED_AUTH_FLOW
 
 	private fun isInvalidGrant(exception: AuthorizationException): Boolean {
 		return exception.type == AuthorizationException.TYPE_OAUTH_TOKEN_ERROR &&

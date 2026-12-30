@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import no1.farabank.NavigationPaths
@@ -160,7 +159,7 @@ fun AppScaffold(
 
 @Composable
 private fun LanguageSwitch(onLanguageChange: (AppLanguage) -> Unit) {
-	val current = AppLanguage.fromTag(Locale.current.language) ?: AppLanguage.English
+	val current = AppLanguage.ofDevice()
 	Column(Modifier.padding(horizontal = 28.dp)) {
 		Text(stringResource(Res.string.language), style = MaterialTheme.typography.labelLarge)
 		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

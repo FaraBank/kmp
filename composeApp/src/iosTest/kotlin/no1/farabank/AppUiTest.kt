@@ -237,7 +237,7 @@ class AppUiTest {
         awaitIdle()
 
         // Act
-        onNodeWithTag("language-fa").performClick()
+        onNodeWithTag("language-fa-IR").performClick()
         waitForText("داشبورد")
 
         // Assert

@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Badge
@@ -46,7 +48,6 @@ import no1.farabank.controls.BalanceEntry
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
 import no1.farabank.controls.LeftToRightInput
-import no1.farabank.controls.ScrollableColumn
 import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.bank_account_form_title_creating
 import no1.farabank.generated.resources.bank_account_form_title_updating
@@ -78,7 +79,11 @@ fun BankAccountFormScreen(
 	val currencies = vm.currencies.collectAsState()
 	var open by remember { mutableStateOf(false) }
 
-	ScrollableColumn(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+	Column(
+		modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+		verticalArrangement = Arrangement.spacedBy(12.dp),
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
 		Text(
 			text = if (vm.bankAccountValue.value == null) stringResource(Res.string.bank_account_form_title_creating) else stringResource(Res.string.bank_account_form_title_updating),
 			fontSize = TextUnit(24f, TextUnitType.Sp),

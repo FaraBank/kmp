@@ -6,7 +6,10 @@ import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.ResponseTypeValues
+import androidx.test.core.app.ApplicationProvider
 import no1.farabank.modules.authenticate.AndroidAuthenticationContract
+import no1.farabank.settings.AppSettings
+import no1.farabank.settings.SharedPreferencesStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,7 +32,12 @@ class AuthCallbackActivityTest {
     @Before
     fun setUp() {
         startKoin {
-            modules(module { single<AndroidAuthenticationContract> { authentication } })
+            modules(
+                module {
+                    single<AndroidAuthenticationContract> { authentication }
+                    single { AppSettings(SharedPreferencesStore(ApplicationProvider.getApplicationContext())) }
+                }
+            )
         }
     }
 
@@ -55,7 +63,7 @@ class AuthCallbackActivityTest {
     }
 
     @Test
-    fun `when the authorization is cancelled, then loginEnd is not called`() {
+    fun `when the authorization is cancelled, then the login is ended and the activity closes`() {
         // Arrange
         val intent = AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW.toIntent()
 
@@ -63,7 +71,8 @@ class AuthCallbackActivityTest {
         val activity = Robolectric.buildActivity(AuthCallbackActivity::class.java, intent).setup().get()
 
         // Assert
-        assertEquals(0, authentication.calls)
+        assertNull(authentication.response)
+        assertEquals(AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW, authentication.exception)
         assertTrue(activity.isFinishing)
     }
 

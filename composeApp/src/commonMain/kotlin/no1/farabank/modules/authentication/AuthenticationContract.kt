@@ -15,10 +15,7 @@ interface AuthenticationContract {
      */
     fun sessionFlow(): Flow<SessionState> = flowOf(state())
 
-    /** The reason the last login did not end in a session, for platforms that finish it outside of [login]. */
-    fun loginProblemFlow(): Flow<AuthenticationProblem?> = flowOf(null)
-
-    /** Throws [AuthenticationProblemException] when the login fails, and a cancellation when the user dismisses it. */
+    /** Returns once the user has a session. Throws [AuthenticationProblemException] when the login fails, and a cancellation when the user dismisses it. */
     suspend fun login(callback: (() -> Unit)? = null)
 
     suspend fun <T> runAuthenticated(action: suspend (client: ClientConfiguration) -> T): T

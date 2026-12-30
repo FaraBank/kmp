@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import no1.farabank.modules.authenticate.AndroidAuthenticationContract
+import no1.farabank.settings.AppSettings
 import kotlinx.coroutines.runBlocking
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationResponse
@@ -14,12 +15,13 @@ import org.koin.android.ext.android.inject
 
 class AuthCallbackActivity : ComponentActivity() {
     private val authenticationContract by inject<AndroidAuthenticationContract>()
+    private val settings by inject<AppSettings>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         setContent {
-            LocalizedContent {
+            LocalizedContent(settings.currentLanguage()) {
                 Text(text = stringResource(R.string.loading))
             }
         }
@@ -37,11 +39,17 @@ class AuthCallbackActivity : ComponentActivity() {
         if (response != null) {
             runBlocking {
                 authenticationContract.finishLogin(response, exception) {
-                    startActivity(Intent(this@AuthCallbackActivity, MainActivity::class.java))
+                    // Go back to the page that waits for the login instead of opening a second one.
+                    startActivity(
+                        Intent(this@AuthCallbackActivity, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                    finish()
                 }
             }
         } else if (exception != null) {
-            // Dismissed: go back to the login page instead of loading forever.
+            // Dismissed or failed: go back to the login page instead of loading forever.
+            runBlocking { authenticationContract.finishLogin(null, exception, null) }
             finish()
         }
     }

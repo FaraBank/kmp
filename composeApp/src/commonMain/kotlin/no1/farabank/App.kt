@@ -27,6 +27,7 @@ import no1.farabank.modules.dashboard.DashboardScreen
 import no1.farabank.modules.onboarding.OnboardingScreen
 import no1.farabank.modules.splash.SplashScreen
 import no1.farabank.scaffold.AppScaffold
+import no1.farabank.settings.AppLanguage
 import no1.farabank.vm.AppViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -42,7 +43,7 @@ fun App() {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     ) {
-        LocalizedContent(language) {
+        LocalizedContent(language ?: AppLanguage.ofDevice()) {
             Surface(modifier = Modifier.fillMaxSize()) {
                 val navController: NavHostController = rememberNavController()
                 val currentEntry by navController.currentBackStackEntryAsState()

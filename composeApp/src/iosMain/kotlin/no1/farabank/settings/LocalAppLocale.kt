@@ -11,7 +11,11 @@ actual object LocalAppLocale {
 
 	@Composable
 	actual infix fun provides(tag: String): ProvidedValue<*> {
-		NSUserDefaults.standardUserDefaults.setObject(listOf(tag), LANGUAGES_KEY)
+		// The override outlives the app, and would hide later changes of the device language.
+		// So it is written only when the app would otherwise be shown in another language.
+		if (AppLanguage.ofDevice().tag != tag) {
+			NSUserDefaults.standardUserDefaults.setObject(listOf(tag), LANGUAGES_KEY)
+		}
 		return localTag provides tag
 	}
 }

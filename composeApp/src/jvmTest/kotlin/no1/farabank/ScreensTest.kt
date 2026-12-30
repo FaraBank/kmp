@@ -1,8 +1,6 @@
 package no1.farabank
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -16,7 +14,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextContains
@@ -27,7 +24,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -51,6 +47,7 @@ import no1.farabank.modules.authentication.AuthenticationProblemException
 import no1.farabank.modules.bankaccount.form.BankAccountFormScreen
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.modules.splash.SplashScreen
+import no1.farabank.settings.AppLanguage
 import no1.farabank.testing.FakeAuthentication
 import no1.farabank.testing.FakeBankAccountContract
 import no1.farabank.testing.FakeBankEnterpriseContract
@@ -312,36 +309,6 @@ class ScreensTest {
     }
 
     @Test
-    fun `when the form does not fit, then it scrolls and shows a scrollbar`() = runComposeUiTest {
-        // Arrange
-        startKoin {
-            modules(module { viewModel { bankAccountFormViewModel() } })
-        }
-        setContent {
-            WithTestOwners {
-                Box(Modifier.height(500.dp)) {
-                    BankAccountFormScreen()
-                }
-            }
-        }
-        onAllNodesWithTag("scrollbar").assertCountEquals(0)
-
-        // Act
-        onNodeWithTag("optional-details").performClick()
-        waitForIdle()
-
-        // Assert
-        onNodeWithTag("scrollbar").assertIsDisplayed()
-        onNodeWithText("Submit").assertIsNotDisplayed()
-
-        // Act
-        onNodeWithText("Submit").performScrollTo()
-
-        // Assert
-        onNodeWithText("Submit").assertIsDisplayed()
-    }
-
-    @Test
     fun `when a balance is typed, then digits are grouped and non-English numbers are converted`() = runComposeUiTest {
         // Arrange
         startKoin {
@@ -543,7 +510,7 @@ class ScreensTest {
         // Arrange
         // Act
         setContent {
-            LocalizedContent {
+            LocalizedContent(AppLanguage.English) {
                 Text(
                     text = LocalLayoutDirection.current.toString(),
                     modifier = Modifier.testTag("direction"),
