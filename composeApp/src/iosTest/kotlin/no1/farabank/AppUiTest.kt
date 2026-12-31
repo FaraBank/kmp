@@ -121,7 +121,7 @@ class AppUiTest {
 
         // Act
         onNodeWithTag("add-bank-account").performClick()
-        waitForText("Creating...")
+        waitForText("Creating bank account")
 
         // Assert
         onNodeWithText("Submit").assertIsDisplayed()
@@ -136,7 +136,7 @@ class AppUiTest {
         showApp()
         waitForText("Add bank account")
         onNodeWithTag("add-bank-account").performClick()
-        waitForText("Creating...")
+        waitForText("Creating bank account")
 
         // Act
         onNodeWithTag("navigate-back").performClick()

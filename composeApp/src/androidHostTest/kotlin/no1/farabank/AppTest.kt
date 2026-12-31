@@ -141,7 +141,7 @@ class AppTest {
         onNodeWithText("Submit").assertIsDisplayed()
         onNodeWithTag("navigate-back").assertIsDisplayed()
         onNodeWithTag("scaffold-title").assertIsDisplayed()
-        onAllNodesWithText("Creating...").assertCountEquals(1)
+        onAllNodesWithText("Creating bank account").assertCountEquals(1)
     }
 
     @Test
