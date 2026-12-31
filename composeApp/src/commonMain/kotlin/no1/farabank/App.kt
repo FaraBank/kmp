@@ -42,7 +42,8 @@ fun App() {
             val currentEntry by navController.currentBackStackEntryAsState()
             val destination = currentEntry?.destination
             val path = destination.navigationPath()
-            val signedIn = path is NavigationPaths.Dashboard || path is NavigationPaths.BankAccountForm
+            val session = state.value as? SessionState.Authenticated
+            val signedIn = session != null
             val title = stringResource(path.title)
             // The dashboard is the root: other pages open on top of it, and never on top of each other.
             val navigate: (NavigationPaths) -> Unit = { target ->
@@ -60,7 +61,7 @@ fun App() {
                 onNavigateBack = { navController.popBackStack() },
                 paths = paths,
                 onNavigate = navigate,
-                userName = (state.value as? SessionState.Authenticated)?.user?.name,
+                userName = session?.user?.name,
                 onLanguageChange = viewModel::setLanguage,
                 onLogout = viewModel::logout,
             ) { padding ->
