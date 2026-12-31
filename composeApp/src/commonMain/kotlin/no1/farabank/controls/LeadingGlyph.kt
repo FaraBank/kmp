@@ -2,6 +2,7 @@ package no1.farabank.controls
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ internal fun LeadingGlyph(text: String, tag: String) {
 			maxLines = 1,
 			softWrap = false,
 			style = TextStyle(
+				fontFamily = LocalTextStyle.current.fontFamily,
 				fontSize = 16.sp,
 				textAlign = TextAlign.Center,
 				textDirection = TextDirection.Ltr,

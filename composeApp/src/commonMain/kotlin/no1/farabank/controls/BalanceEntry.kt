@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -13,15 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.runtime.CompositionLocalProvider
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 
 @Composable
@@ -40,7 +38,7 @@ fun BalanceEntry(
 		field = TextFieldValue(value, selection = TextRange(value.length))
 	}
 
-	CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+	LeftToRightInput { inPageDirection ->
 		TextField(
 			value = field,
 			onValueChange = { next ->
@@ -60,10 +58,10 @@ fun BalanceEntry(
 					LeadingGlyph(symbol, "balance-symbol")
 				}
 			},
-			label = label,
+			label = label?.let(inPageDirection),
 			placeholder = { Text("0.00") },
 			supportingText = if (error.isEmpty()) null else {
-				{ Text(error) }
+				inPageDirection { Text(error) }
 			},
 			isError = error.isNotEmpty(),
 			singleLine = true,
@@ -71,7 +69,7 @@ fun BalanceEntry(
 				keyboardType = KeyboardType.Decimal,
 				autoCorrectEnabled = false,
 			),
-			textStyle = TextStyle(textDirection = TextDirection.Ltr),
+			textStyle = TextStyle(fontFamily = LocalTextStyle.current.fontFamily, textDirection = TextDirection.Ltr),
 		)
 	}
 }

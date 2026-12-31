@@ -19,7 +19,6 @@ sqldelight = "2.3.2"
 openapi-generator = "7.25.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-coroutines = "1.10.2"
-webWorkerDriver = "2.3.2"
 junit = "4.13.2"
 robolectric = "4.16.1"
 androidx-test-core = "1.7.0"
@@ -69,8 +68,8 @@ androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-te
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }
 espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "compose-ui-test-junit4" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "compose-ui-test-junit4" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
-web-worker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "webWorkerDriver" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

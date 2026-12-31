@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Badge
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Money
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,16 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import no1.farabank.controls.BalanceEntry
 import no1.farabank.controls.CurrencyPicker
 import no1.farabank.controls.IbanEntry
+import no1.farabank.controls.LeftToRightInput
 import no1.farabank.generated.resources.Res
-import no1.farabank.generated.resources.bank_account_form_title_creating
-import no1.farabank.generated.resources.bank_account_form_title_updating
 import no1.farabank.generated.resources.label_balance
 import no1.farabank.generated.resources.label_comment
 import no1.farabank.generated.resources.label_customer_id
@@ -55,6 +56,7 @@ import no1.farabank.generated.resources.label_holder_name
 import no1.farabank.generated.resources.optional_details
 import no1.farabank.generated.resources.placeholder_account_name
 import no1.farabank.generated.resources.placeholder_holder_name
+import no1.farabank.generated.resources.submit
 import no1.farabank.modules.bankenterprise.BankEnterprisePicker
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -62,12 +64,10 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun BankAccountFormScreen(
 	onAccountPersisted: () -> Unit = {},
-	onServerPersistFailed: (String) -> Unit = {},
 ) {
 	val vm: BankAccountFormViewModel = koinViewModel()
 	LaunchedEffect(vm.accountPersisted.value) {
 		if (vm.accountPersisted.value) {
-			vm.toastMessage.value?.let(onServerPersistFailed)
 			onAccountPersisted()
 		}
 	}
@@ -75,13 +75,18 @@ fun BankAccountFormScreen(
 	val currencies = vm.currencies.collectAsState()
 	var open by remember { mutableStateOf(false) }
 
-	Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-		Text(
-			text = if (vm.bankAccountValue.value == null) stringResource(Res.string.bank_account_form_title_creating) else stringResource(Res.string.bank_account_form_title_updating),
-			fontSize = TextUnit(24f, TextUnitType.Sp),
-			modifier = Modifier.fillMaxWidth(),
-			fontWeight = FontWeight.Black
-		)
+	Column(
+		modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+		verticalArrangement = Arrangement.spacedBy(12.dp),
+		horizontalAlignment = Alignment.CenterHorizontally,
+	) {
+		vm.loadError.value?.let { message ->
+			Text(
+				text = message,
+				color = MaterialTheme.colorScheme.error,
+				modifier = Modifier.fillMaxWidth().testTag("load-error"),
+			)
+		}
 		BankEnterprisePicker(
 			selected = vm.bankEnterpriseValue.value,
 			enterprises = bankEnterprises.value,
@@ -144,14 +149,18 @@ fun BankAccountFormScreen(
 						singleLine = true,
 						modifier = Modifier.fillMaxWidth().testTag("holder-name"),
 					)
-					TextField(
-						value = vm.customerIdValue.value,
-						onValueChange = vm::setCustomerId,
-						leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) },
-						label = { Text(stringResource(Res.string.label_customer_id)) },
-						singleLine = true,
-						modifier = Modifier.fillMaxWidth().testTag("customer-id"),
-					)
+					// Written left to right in every language, like the IBAN and the balance.
+					LeftToRightInput { inPageDirection ->
+						TextField(
+							value = vm.customerIdValue.value,
+							onValueChange = vm::setCustomerId,
+							leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) },
+							label = inPageDirection { Text(stringResource(Res.string.label_customer_id)) },
+							singleLine = true,
+							modifier = Modifier.fillMaxWidth().testTag("customer-id"),
+							textStyle = TextStyle(fontFamily = LocalTextStyle.current.fontFamily, textDirection = TextDirection.Ltr),
+						)
+					}
 					TextField(
 						value = vm.commentValue.value,
 						onValueChange = vm::setComment,
@@ -177,7 +186,7 @@ fun BankAccountFormScreen(
 			)
 		}
 		Button(onClick = { vm.submit() }, enabled = vm.submitEnabled.value) {
-			Text("Submit")
+			Text(stringResource(Res.string.submit))
 		}
 	}
 }

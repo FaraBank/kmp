@@ -15,6 +15,7 @@ interface AuthenticationContract {
      */
     fun sessionFlow(): Flow<SessionState> = flowOf(state())
 
+    /** Returns once the user has a session. Throws [AuthenticationProblemException] when the login fails, and a cancellation when the user dismisses it. */
     suspend fun login(callback: (() -> Unit)? = null)
 
     suspend fun <T> runAuthenticated(action: suspend (client: ClientConfiguration) -> T): T

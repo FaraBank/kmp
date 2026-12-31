@@ -7,6 +7,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import no1.farabank.api.ApiRejectedException
 import no1.farabank.BuildConfig
 import no1.farabank.IoDispatcher
 import no1.farabank.api.client.BankEnterprisePublicClient
@@ -34,7 +35,7 @@ class BankEnterpriseService(
 		return authentication.runAuthenticated { client ->
 			when (val response = BankEnterprisePublicClient(client).getV1PublicBankEnterprises(BuildConfig.API_CLIENT_ID)) {
 				is BankEnterprisePublicClient.GetV1PublicBankEnterprisesResponseSuccess -> response.body
-				is BankEnterprisePublicClient.GetV1PublicBankEnterprisesResponseFailure -> error("Bank enterprises request was rejected")
+				is BankEnterprisePublicClient.GetV1PublicBankEnterprisesResponseFailure -> throw ApiRejectedException("Bank enterprises request was rejected")
 				is BankEnterprisePublicClient.GetV1PublicBankEnterprisesResponseUnknownFailure -> error("Bank enterprises request failed (${response.statusCode})")
 			}
 		}

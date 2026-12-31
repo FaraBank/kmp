@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
 
 env:
-  FB_ENV: dev
-  FB_AUTH_REALM_URL: https://auth.farabank.app/realms/fb
-  FB_API_URL: https://api.farabank.app
-  FB_AUTH_POST_LOGIN_URL: farabank://auth/callback
-  FB_AUTH_POST_LOGOUT_URL: farabank://auth/logout
+  FAB_ENV: dev
+  FAB_AUTH_REALM_URL: https://auth.farabank.app/realms/fab
+  FAB_API_URL: https://api.farabank.app
+  FAB_AUTH_POST_LOGIN_URL: https://fab-mac-kmp.behzadian.com/oauth/callback
+  FAB_AUTH_POST_LOGOUT_URL: https://fab-mac-kmp.behzadian.com
 
 jobs:
   test:
@@ -27,11 +27,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Install display libraries
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxi6 libxtst6 libxrender1
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
 
       - name: Run tests
-        run: xvfb-run ./gradlew :composeApp:jvmTest --stacktrace
+        run: ./gradlew :composeApp:testAndroidHostTest --stacktrace
 
   android:
     name: Android
@@ -78,8 +82,22 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
       - name: Build
         run: ./gradlew build
+
+      # Without access to KVM the emulator refuses to start and the job times out.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Run Android instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
@@ -90,124 +108,6 @@ jobs:
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest
 
-  web:
-    name: Web
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          check-latest: true
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build web distributions
-        run: ./gradlew :composeApp:generateOpenapi :composeApp:jsBrowserDistribution :composeApp:wasmJsBrowserDistribution --stacktrace
-
-      - name: Upload web distributions
-        uses: actions/upload-artifact@v4
-        with:
-          name: web
-          if-no-files-found: error
-          path: |
-            composeApp/build/dist/js/productionExecutable/
-            composeApp/build/dist/wasmJs/productionExecutable/
-
-  web-ui:
-    name: Web UI
-    runs-on: ubuntu-latest
-    env:
-      CHROME_BIN: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Run web UI tests
-        run: |
-          if [ ! -x "$CHROME_BIN" ]; then
-            CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)"
-            export CHROME_BIN
-          fi
-          ./gradlew :composeApp:jsBrowserTest :composeApp:wasmJsBrowserTest --stacktrace
-
-  windows:
-    name: Windows
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: "21"
-          distribution: microsoft
-          cache: gradle
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Build Windows installers
-        shell: bash
-        run: ./gradlew :composeApp:generateOpenapi :composeApp:packageExe :composeApp:packageMsi --stacktrace
-
-      - name: Upload Windows installers
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            composeApp/build/compose/binaries/main/exe/*.exe
-            composeApp/build/compose/binaries/main/msi/*.msi
-
-  # macos:
-  #   name: macOS
-  #   runs-on: macos-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-
-  #     - name: Setup JDK
-  #       uses: actions/setup-java@v6
-  #       with:
-  #         java-version: "21"
-  #         distribution: microsoft
-  #         cache: gradle
-
-  #     - name: Setup Gradle
-  #       uses: gradle/actions/setup-gradle@v6
-
-  #     - name: Build macOS installers
-  #       run: |
-  #         chmod +x ./gradlew
-  #         ./gradlew :composeApp:generateOpenapi :composeApp:packageDmg :composeApp:packagePkg --stacktrace
-
-  #     - name: Upload macOS installers
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: macos
-  #         if-no-files-found: error
-  #         path: |
-  #           composeApp/build/compose/binaries/main/dmg/*.dmg
-  #           composeApp/build/compose/binaries/main/pkg/*.pkg
 #  ios:
 #    name: iOS
 #    runs-on: macos-latest

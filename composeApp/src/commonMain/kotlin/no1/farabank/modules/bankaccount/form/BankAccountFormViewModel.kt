@@ -4,10 +4,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import no1.farabank.Config.FLOW_SUB_TIMEOUT
+import no1.farabank.api.ApiRejectedException
 import no1.farabank.api.client.BankAccountsPublicClient
 import no1.farabank.api.model.BankAccountPublicInput
 import no1.farabank.api.model.BankAccountPublicPortable
@@ -22,6 +25,8 @@ import no1.farabank.generated.resources.bank_account_form_submit_failed_without_
 import no1.farabank.generated.resources.bank_enterprise_error
 import no1.farabank.generated.resources.currency_error
 import no1.farabank.generated.resources.iban_error
+import no1.farabank.generated.resources.load_failed
+import no1.farabank.generated.resources.load_rejected
 import no1.farabank.modules.authentication.AuthenticationContract
 import no1.farabank.modules.bankaccount.BankAccountContract
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
@@ -40,12 +45,13 @@ class BankAccountFormViewModel(
 	private val authenticationProvider: AuthenticationContract,
 ) : ViewModel() {
 
+	val loadError = mutableStateOf<String?>(null)
 	val bankAccountValue = mutableStateOf<BankAccountPublicPortable?>(null)
 	val submitEnabled = mutableStateOf(true)
 
 	val bankEnterpriseValue = mutableStateOf<BankEnterprisePublicPortable?>(null)
 	val bankEnterpriseError = mutableStateOf<String?>(null)
-	val bankEnterprises = bankEnterpriseProvider.refreshingItemsFlow().stateIn(
+	val bankEnterprises = bankEnterpriseProvider.refreshingItemsFlow().reportFailure().stateIn(
 		scope = viewModelScope,
 		started = SharingStarted.WhileSubscribed(FLOW_SUB_TIMEOUT),
 		initialValue = emptyList(),
@@ -53,7 +59,7 @@ class BankAccountFormViewModel(
 
 	val currencyValue = mutableStateOf<CurrencyPublicPortable?>(null)
 	val currencyError = mutableStateOf<String?>(null)
-	val currencies = currencyProvider.refreshingItemsFlow().stateIn(
+	val currencies = currencyProvider.refreshingItemsFlow().reportFailure().stateIn(
 		scope = viewModelScope,
 		started = SharingStarted.WhileSubscribed(FLOW_SUB_TIMEOUT),
 		initialValue = emptyList(),
@@ -73,8 +79,15 @@ class BankAccountFormViewModel(
 	val commentValue = mutableStateOf("")
 
 	val submitError = mutableStateOf<String?>(null)
-	val toastMessage = mutableStateOf<String?>(null)
 	val accountPersisted = mutableStateOf(false)
+
+	/** Keeps the stored items on screen and tells the user why they could not be refreshed. */
+	private fun <T> Flow<T>.reportFailure(): Flow<T> = catch { failure ->
+		if (failure is CancellationException) throw failure
+		loadError.value = getString(
+			if (failure is ApiRejectedException) Res.string.load_rejected else Res.string.load_failed,
+		)
+	}
 
 	fun selectBankEnterprise(enterprise: BankEnterprisePublicPortable) {
 		bankEnterpriseValue.value = enterprise
@@ -142,12 +155,15 @@ class BankAccountFormViewModel(
 			currencyError.value = ""
 		}
 
+		var existing: BankAccountPublicPortable? = null
 		theIban = Iban.tryParse(ibanValue.value)
 		if (theIban == null) {
 			viewModelScope.launch { ibanError.value = getString(Res.string.iban_error) }
 			anyError = true;
 		} else {
-			if (bankAccountProvider.byIban(theIban?.value!!) != null) {
+			existing = bankAccountProvider.byIban(theIban?.value!!)
+			// An account that the server never saved can be submitted again.
+			if (existing != null && existing.syncForced != true) {
 				anyError = true
 				ibanError.value = getString(Res.string.iban_already_exists)
 			} else {
@@ -173,7 +189,7 @@ class BankAccountFormViewModel(
 			comment = commentValue.value.takeIf { it.isNotBlank() },
 			currency = currencyValue.value?.key,
 			customerID = customerIdValue.value.takeIf { it.isNotBlank() },
-			globalID = bankAccountValue.value?.globalID ?: Uuid.random().toString(),
+			globalID = existing?.globalID ?: bankAccountValue.value?.globalID ?: Uuid.random().toString(),
 			iban = theIban!!.value,
 			helperName = helperNameValue.value.takeIf { it.isNotBlank() },
 			holderName = holderNameValue.value.takeIf { it.isNotBlank() },
@@ -202,24 +218,23 @@ class BankAccountFormViewModel(
 						val saved = result.body.withLocalFallback(local).copy(syncForced = false)
 						bankAccountProvider.persist(saved)
 						bankAccountValue.value = saved
+						accountPersisted.value = true
 					}
 
 					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseFailure -> {
-						toastMessage.value = getString(Res.string.bank_account_form_submit_failed)
+						submitError.value = getString(Res.string.bank_account_form_submit_failed)
 					}
 
 					is BankAccountsPublicClient.PostV1PublicBankAccountsResponseUnknownFailure -> {
-						toastMessage.value = getString(Res.string.bank_account_form_submit_failed_without_known_reason)
+						submitError.value = getString(Res.string.bank_account_form_submit_failed_without_known_reason)
 					}
 				}
 			}
-			accountPersisted.value = true
 		} catch (cancelled: CancellationException) {
 			throw cancelled
 		} catch (failure: Exception) {
-			toastMessage.value = failure.message?.takeIf { it.isNotBlank() }
+			submitError.value = failure.message?.takeIf { it.isNotBlank() }
 				?: getString(Res.string.bank_account_form_submit_exceptioned)
-			accountPersisted.value = true
 		}
 	}
 }

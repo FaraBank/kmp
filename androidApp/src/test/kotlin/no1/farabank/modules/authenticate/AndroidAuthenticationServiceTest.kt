@@ -15,6 +15,8 @@ import net.openid.appauth.TokenResponse
 import no1.farabank.EmptyApplication
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
+import no1.farabank.settings.AppSettings
+import no1.farabank.settings.SharedPreferencesStore
 import no1.farabank.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,7 +42,7 @@ class AndroidAuthenticationServiceTest {
     @Test
     fun `when nothing is stored, then the session is unauthenticated`() {
         // Arrange
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         val state = service.state()
@@ -53,7 +55,7 @@ class AndroidAuthenticationServiceTest {
     fun `when the user is missing, then the session stays unauthenticated`() {
         // Arrange
         store(authState = authorizedState(), user = null)
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         val state = service.state()
@@ -66,7 +68,7 @@ class AndroidAuthenticationServiceTest {
     fun `when the auth state is missing, then the session stays unauthenticated`() {
         // Arrange
         store(authState = null, user = user())
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         val state = service.state()
@@ -79,7 +81,7 @@ class AndroidAuthenticationServiceTest {
     fun `when the session & user are stored, then state is authenticated`() {
         // Arrange
         store(authState = authorizedState(), user = user())
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         val state = service.state()
@@ -94,7 +96,7 @@ class AndroidAuthenticationServiceTest {
     fun `when logout is called, then the stored session is cleared`() {
         // Arrange
         store(authState = authorizedState(), user = user())
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         service.logout()
@@ -112,7 +114,7 @@ class AndroidAuthenticationServiceTest {
     fun `when a session is stored, then sessionFlow publishes it`() {
         // Arrange
         store(authState = authorizedState(), user = user())
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
 
         // Act
         val published = runBlocking { service.sessionFlow().first() }
@@ -124,7 +126,7 @@ class AndroidAuthenticationServiceTest {
     @Test
     fun `when loginEnd receives a non authorization response, then it is ignored`() = runBlocking {
         // Arrange
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
         var ended = false
 
         // Act
@@ -142,7 +144,7 @@ class AndroidAuthenticationServiceTest {
     @Test
     fun `when the session is missing, then runAuthenticated fails`() = runBlocking {
         // Arrange
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
         var ran = false
 
         // Act
@@ -162,7 +164,7 @@ class AndroidAuthenticationServiceTest {
     fun `when an access token is stored, then runAuthenticated uses it`() = runBlocking {
         // Arrange
         store(authState = authorizedState(), user = user())
-        val service = AndroidAuthenticationService(context)
+        val service = AndroidAuthenticationService(context, AppSettings(SharedPreferencesStore(context)))
         var baseUrl = ""
 
         // Act

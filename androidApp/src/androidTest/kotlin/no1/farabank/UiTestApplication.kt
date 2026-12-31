@@ -1,10 +1,13 @@
 package no1.farabank
 
 import android.app.Application
+import kotlinx.coroutines.CancellationException
 import no1.farabank.api.model.LoggedInUser
 import no1.farabank.commons.SessionState
 import no1.farabank.modules.authenticate.AndroidAuthenticationContract
 import no1.farabank.modules.authentication.AuthenticationContract
+import no1.farabank.modules.authentication.AuthenticationProblem
+import no1.farabank.modules.authentication.AuthenticationProblemException
 import no1.farabank.modules.bankaccount.BankAccountContract
 import no1.farabank.modules.bankaccount.form.BankAccountFormViewModel
 import no1.farabank.modules.bankenterprise.BankEnterpriseContract
@@ -42,16 +45,36 @@ internal object UiTestAuthentication : AuthenticationContract {
     override fun logout() = delegate.logout()
 }
 
+internal enum class LoginOutcome { Success, Refused, Unavailable, Dismissed }
+
+/** Makes the bank and currency requests fail. */
+internal object UiTestLoading {
+    var failure: Exception? = null
+
+    fun <T> items() = kotlinx.coroutines.flow.flow<List<T>> {
+        failure?.let { throw it }
+        emit(emptyList())
+    }
+}
+
 internal class FakeAuthentication(
     initialState: SessionState = SessionState.Unauthenticated,
 ) : AuthenticationContract {
     var session: SessionState = initialState
+    var loginOutcome: LoginOutcome = LoginOutcome.Success
 
     override fun state(): SessionState = session
 
     override suspend fun login(callback: (() -> Unit)?) {
-        session = authenticatedSession()
-        callback?.invoke()
+        when (loginOutcome) {
+            LoginOutcome.Success -> {
+                session = authenticatedSession()
+                callback?.invoke()
+            }
+            LoginOutcome.Refused -> throw AuthenticationProblemException(AuthenticationProblem.Rejected, "refused")
+            LoginOutcome.Unavailable -> throw IllegalStateException("offline")
+            LoginOutcome.Dismissed -> throw CancellationException("dismissed")
+        }
     }
 
     override suspend fun <T> runAuthenticated(
@@ -88,7 +111,7 @@ private val uiTestModule = module {
             override suspend fun databaseItems() = emptyList<no1.farabank.api.model.BankEnterprisePublicPortable>()
             override suspend fun remoteItems() = emptyList<no1.farabank.api.model.BankEnterprisePublicPortable>()
             override fun itemsFlow() = kotlinx.coroutines.flow.flowOf(emptyList<no1.farabank.api.model.BankEnterprisePublicPortable>())
-            override fun refreshingItemsFlow() = kotlinx.coroutines.flow.flowOf(emptyList<no1.farabank.api.model.BankEnterprisePublicPortable>())
+            override fun refreshingItemsFlow() = UiTestLoading.items<no1.farabank.api.model.BankEnterprisePublicPortable>()
         }
     }
     single<CurrencyContract> {
@@ -96,10 +119,11 @@ private val uiTestModule = module {
             override suspend fun databaseItems() = emptyList<no1.farabank.api.model.CurrencyPublicPortable>()
             override suspend fun remoteItems() = emptyList<no1.farabank.api.model.CurrencyPublicPortable>()
             override fun itemsFlow() = kotlinx.coroutines.flow.flowOf(emptyList<no1.farabank.api.model.CurrencyPublicPortable>())
-            override fun refreshingItemsFlow() = kotlinx.coroutines.flow.flowOf(emptyList<no1.farabank.api.model.CurrencyPublicPortable>())
+            override fun refreshingItemsFlow() = UiTestLoading.items<no1.farabank.api.model.CurrencyPublicPortable>()
         }
     }
-    viewModel { AppViewModel(get()) }
+    single { testSettings() }
+    viewModel { AppViewModel(get(), get()) }
     viewModel { DashboardViewModel(get()) }
     viewModel { BankAccountFormViewModel(get(), get(), get(), get()) }
 }

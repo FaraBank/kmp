@@ -2,11 +2,15 @@ package no1.farabank
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import no1.farabank.api.ApiRejectedException
 import no1.farabank.commons.SessionState
 import org.junit.Rule
 import org.junit.Test
@@ -110,6 +114,83 @@ class AppUiTest {
         composeRule.onNodeWithTag("add-bank-account").assertIsDisplayed()
         composeRule.onAllNodesWithText("Submit").assertCountEquals(0)
     }
+
+    @Test
+    fun `when the server refuses a signed-in user, then the problem is shown until a retry succeeds`() {
+        // Arrange
+        UiTestAuthentication.delegate.loginOutcome = LoginOutcome.Refused
+        waitForText("Login or Register")
+
+        // Act
+        composeRule.onNodeWithText("Login or Register").performClick()
+        waitForText("Retry")
+
+        // Assert
+        composeRule.onNodeWithTag("login-problem").assertIsDisplayed()
+        composeRule.onNodeWithTag("login-problem").assertTextEquals("You are signed in, but the server refused your access. Please try again later.")
+        composeRule.onAllNodesWithText("Add bank account").assertCountEquals(0)
+
+        // Act
+        UiTestAuthentication.delegate.loginOutcome = LoginOutcome.Success
+        composeRule.onNodeWithText("Retry").performClick()
+        waitForText("Add bank account")
+
+        // Assert
+        composeRule.onNodeWithTag("add-bank-account").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("login-problem").assertCountEquals(0)
+    }
+
+    @Test
+    fun `when login fails without an answer, then a connection problem is shown`() {
+        // Arrange
+        UiTestAuthentication.delegate.loginOutcome = LoginOutcome.Unavailable
+        waitForText("Login or Register")
+
+        // Act
+        composeRule.onNodeWithText("Login or Register").performClick()
+        waitForText("Retry")
+
+        // Assert
+        composeRule.onNodeWithTag("login-problem").assertTextEquals("Could not complete the login because of a connection or server problem. Please try again.")
+    }
+
+    @Test
+    fun `when the user dismisses the login, then no problem is shown`() {
+        // Arrange
+        UiTestAuthentication.delegate.loginOutcome = LoginOutcome.Dismissed
+        waitForText("Login or Register")
+
+        // Act
+        composeRule.onNodeWithText("Login or Register").performClick()
+        composeRule.waitForIdle()
+
+        // Assert
+        composeRule.onNodeWithText("Login or Register").assertIsEnabled()
+        composeRule.onAllNodesWithTag("login-problem").assertCountEquals(0)
+    }
+
+    @Test
+    @StartAuthenticated
+    fun `when banks and currencies are refused, then the form says so`() {
+        // Arrange
+        UiTestLoading.failure = ApiRejectedException("refused")
+        waitForText("Add bank account")
+
+        // Act
+        composeRule.onNodeWithTag("add-bank-account").performClick()
+        waitForText("You are signed in, but the server refused to load banks and currencies. Please try again later.")
+
+        // Assert
+        composeRule.onNodeWithTag("load-error").assertIsDisplayed()
+        composeRule.onNodeWithTag("navigate-back").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Login or Register").assertCountEquals(0)
+    }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
 }
 
 @Target(AnnotationTarget.FUNCTION)
@@ -124,6 +205,7 @@ private class InstallSessionRule : TestRule {
                 UiTestAuthentication.delegate = FakeAuthentication(
                     initialState = if (authenticated) authenticatedSession() else SessionState.Unauthenticated,
                 )
+                UiTestLoading.failure = null
                 base.evaluate()
             }
         }

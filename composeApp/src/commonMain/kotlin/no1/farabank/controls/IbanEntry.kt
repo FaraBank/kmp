@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -32,7 +31,6 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.LayoutDirection
 import no1.farabank.generated.resources.Res
 import no1.farabank.generated.resources.iban_needed
 import no1.farabank.primitives.Iban
@@ -76,7 +74,7 @@ fun IbanEntry(
 		IbanMask.apply(field.text, field.text, field.text.length).remainder
 	}
 
-	CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+	LeftToRightInput { inPageDirection ->
 		TextField(
 			value = field,
 			onValueChange = { next ->
@@ -105,10 +103,10 @@ fun IbanEntry(
 					LeadingGlyph(flag, "iban-flag")
 				}
 			},
-			label = label,
+			label = label?.let(inPageDirection),
 			placeholder = { Text(IbanMask.PATTERN, maxLines = 1, softWrap = false) },
 			supportingText = if (message.isEmpty()) null else {
-				{ Text(message) }
+				inPageDirection { Text(message) }
 			},
 			isError = message.isNotEmpty(),
 			singleLine = true,
@@ -118,7 +116,7 @@ fun IbanEntry(
 			),
 			visualTransformation = remember(remainder, tailColor) { IbanTail(remainder, tailColor) },
 			interactionSource = interactionSource,
-			textStyle = TextStyle(textDirection = TextDirection.Ltr),
+			textStyle = TextStyle(fontFamily = LocalTextStyle.current.fontFamily, textDirection = TextDirection.Ltr),
 		)
 	}
 }

@@ -1,9 +1,3 @@
-@file:OptIn(ExperimentalWasmDsl::class)
-
-import org.gradle.api.file.DuplicatesStrategy
-import org.gradle.api.tasks.Sync
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import java.net.URI
@@ -35,40 +29,14 @@ kotlin {
 		androidResources {
 			enable = true
 		}
+		// The shared tests run on the computer, without an emulator.
+		withHostTest {
+			isIncludeAndroidResources = true
+		}
 		compilerOptions {
 			jvmTarget.set(JvmTarget.JVM_21)
 		}
 	}
-
-	wasmJs {
-		browser {
-			commonWebpackConfig {
-				outputFileName = "composeApp.js"
-			}
-			testTask {
-				useKarma {
-					useChromeHeadless()
-				}
-			}
-		}
-		binaries.executable()
-	}
-
-	js {
-		browser {
-			commonWebpackConfig {
-				outputFileName = "composeApp.js"
-			}
-			testTask {
-				useKarma {
-					useChromeHeadless()
-				}
-			}
-		}
-		binaries.executable()
-		generateTypeScriptDefinitions()
-	}
-
 
 	cocoapods {
 		homepage = "..."
@@ -102,15 +70,9 @@ kotlin {
 	iosArm64()
 	iosSimulatorArm64()
 
-	jvm {
-		compilerOptions {
-			jvmTarget.set(JvmTarget.JVM_21)
-		}
-	}
-
 	sourceSets {
 		androidMain {
-			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/android"))
 		}
 		androidMain.dependencies {
 			implementation(libs.androidx.compose.ui.tooling.preview)
@@ -119,35 +81,22 @@ kotlin {
 			implementation(libs.sqldelight.android.driver)
 		}
 
-		webMain {
-			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
-		}
-		webMain.dependencies {
-			implementation(libs.web.worker.driver)
-			implementation(devNpm("copy-webpack-plugin", "9.1.0"))
-			implementation(npm("@cashapp/sqldelight-sqljs-worker", "2.3.2"))
-			implementation(npm("sql.js", "1.8.0"))
-		}
-
 		iosMain {
-			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
+			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/ios"))
 		}
 		iosMain.dependencies {
 			implementation(libs.ktor.client.darwin)
 			implementation(libs.sqldelight.native.driver)
 		}
-		jvmMain {
-			kotlin.srcDir(layout.buildDirectory.dir("generated/platform/config"))
-			dependencies {
-				implementation(compose.desktop.currentOs)
-				implementation(libs.sqldelight.sqlite.driver)
-			}
-		}
-		jvmTest.dependencies {
+		getByName("androidHostTest").dependencies {
 			implementation(kotlin("test"))
 			implementation(libs.kotlinx.coroutines.test)
 			implementation(libs.ktor.client.mock)
-			implementation(compose.desktop.currentOs)
+			implementation(libs.sqldelight.sqlite.driver)
+			implementation(libs.junit)
+			implementation(libs.robolectric)
+			implementation(libs.androidx.test.core)
+			implementation(libs.androidx.compose.ui.test.manifest)
 			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
 			implementation(compose.uiTest)
 		}
@@ -155,12 +104,6 @@ kotlin {
 			kotlin.srcDir("src/iosTest/kotlin")
 		}
 		iosTest.dependencies {
-			implementation(kotlin("test"))
-			implementation(libs.kotlinx.coroutines.test)
-			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-			implementation(compose.uiTest)
-		}
-		webTest.dependencies {
 			implementation(kotlin("test"))
 			implementation(libs.kotlinx.coroutines.test)
 			@OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
@@ -204,20 +147,12 @@ kotlin {
 	}
 }
 
-// Webpack output and Compose's unpacked Skiko runtime both contain skiko.wasm.
-// Gradle 9 fails the distribution copy unless a duplicate strategy is set.
-tasks.withType<Sync>().configureEach {
-	if (name.endsWith("Distribution")) {
-		duplicatesStrategy = DuplicatesStrategy.INCLUDE
-	}
-}
-
 tasks.register("openApiGet") {
 	group = "openapi"
-	description = "Downloads the Swagger JSON file from FB_API_URL"
+	description = "Downloads the Swagger JSON file from FAB_API_URL"
 	val outputFile = file("../assets/Version1Public.json")
-	val swaggerUrl = providers.environmentVariable("FB_API_URL").map { api ->
-		val base = api.takeIf { it.isNotEmpty() } ?: error("FB_API_URL environment variable is not defined.")
+	val swaggerUrl = providers.environmentVariable("FAB_API_URL").map { api ->
+		val base = api.takeIf { it.isNotEmpty() } ?: error("FAB_API_URL environment variable is not defined.")
 		base.trimEnd('/') + "/swagger/Version1Public/swagger.json"
 	}
 	inputs.property("url", swaggerUrl)
@@ -225,7 +160,7 @@ tasks.register("openApiGet") {
 
 	doLast {
 		val uri = URI.create(
-			swaggerUrl.orNull ?: error("FB_API_URL environment variable is not defined."),
+			swaggerUrl.orNull ?: error("FAB_API_URL environment variable is not defined."),
 		)
 		outputFile.parentFile.mkdirs()
 		uri.toURL().openStream().use { input ->
@@ -270,16 +205,6 @@ sqldelight {
 	}
 }
 
-tasks.named("wasmJsBrowserTest", org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest::class).configure {
-	val alias = layout.projectDirectory.file("karma/webpack-alias.js").asFile.absolutePath
-	doFirst {
-		val current = environment["NODE_OPTIONS"].orEmpty()
-		if (!current.contains(alias)) {
-			environment("NODE_OPTIONS", listOf("--require", alias, current).filter { it.isNotBlank() }.joinToString(" "))
-		}
-	}
-}
-
 compose.resources {
 	packageOfResClass = "no1.farabank.generated.resources"
 }
@@ -306,30 +231,12 @@ val buildConfigEnvironments: Map<String, Map<String, Map<String, String>>> = map
 			"authPostLoginUrl" to "farabank://oauth/callback",
 			"authPostLogoutUrl" to "farabank://oauth/logout",
 		),
-		"web" to mapOf(
-			"authClientId" to "KMP\$WEB",
-			"apiClientId" to "KMP\$WEB#1",
-			"authPostLoginUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGIN_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGIN_URL environment variable is not defined.")),
-			"authPostLogoutUrl" to (providers.environmentVariable("FB_AUTH_POST_LOGOUT_URL").orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_POST_LOGOUT_URL environment variable is not defined.")),
-		),
-		"win" to mapOf(
-			"authClientId" to "KMP\$WIN",
-			"apiClientId" to "KMP\$WIN#1",
-			"authPostLoginUrl" to "farabank://oauth/callback",
-			"authPostLogoutUrl" to "farabank://oauth/logout",
-		),
-		"mac" to mapOf(
-			"authClientId" to "KMP\$MAC",
-			"apiClientId" to "KMP\$MAC#1",
-			"authPostLoginUrl" to "farabank://oauth/callback",
-			"authPostLogoutUrl" to "farabank://oauth/logout",
-		),
 	),
 )
 
-val fbEnv = providers.environmentVariable("FB_ENV").orElse("dev")
-val authRealmUrl = providers.environmentVariable("FB_AUTH_REALM_URL")
-val apiUrl = providers.environmentVariable("FB_API_URL")
+val fabEnv = providers.environmentVariable("FAB_ENV").orElse("dev")
+val authRealmUrl = providers.environmentVariable("FAB_AUTH_REALM_URL")
+val apiUrl = providers.environmentVariable("FAB_API_URL")
 
 val buildConfigFields = listOf(
 	"authClientId" to "AUTH_CLIENT_ID",
@@ -337,10 +244,10 @@ val buildConfigFields = listOf(
 )
 
 fun writeBuildConfig(platformKey: String) {
-	val env = fbEnv.get()
-	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_AUTH_REALM_URL environment variable is not defined.")
-	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FB_API_URL environment variable is not defined.")
-	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
+	val env = fabEnv.get()
+	val authRealmUrl = authRealmUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_AUTH_REALM_URL environment variable is not defined.")
+	val resolvedApiUrl = apiUrl.orNull?.takeIf { it.isNotEmpty() } ?: error("FAB_API_URL environment variable is not defined.")
+	val settings = buildConfigEnvironments[env]?.get(platformKey) ?: error("FAB_ENV '$env' has no $platformKey settings. Known environments: ${buildConfigEnvironments.keys.sorted().joinToString()}.")
 	val missing = buildConfigFields.map { it.first }.filter { settings[it].isNullOrEmpty() }
 	if (missing.isNotEmpty()) {
 		error("BuildConfig settings are missing for $platformKey: ${missing.joinToString()}.")
@@ -355,10 +262,9 @@ fun writeBuildConfig(platformKey: String) {
 	).joinToString("\n") { (constName, value) ->
 		"    actual val $constName: String = ${kotlinLiteral(value)}"
 	}
-	val directory = layout.buildDirectory.dir("generated/platform/config").get().asFile
-	listOf("android", "ios", "web").forEach { folder ->
-		directory.resolve(folder).deleteRecursively()
-	}
+	// Each platform has its own folder, so Android and iOS can be built at the same time.
+	val folder = if (platformKey == "and") "android" else "ios"
+	val directory = layout.buildDirectory.dir("generated/platform/$folder").get().asFile
 	directory.mkdirs()
 	directory.resolve("BuildConfig.kt").writeText(
 		"""
@@ -374,34 +280,23 @@ fun writeBuildConfig(platformKey: String) {
 	)
 }
 
-val desktopPlatformKey = when {
-	System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "mac"
-	else -> "win"
-}
-
 val buildConfigCompiles = linkedMapOf(
 	"and" to mutableListOf<TaskProvider<out Task>>(),
 	"ios" to mutableListOf(),
-	"web" to mutableListOf(),
-	desktopPlatformKey to mutableListOf(),
 )
 kotlin.targets.all {
 	val platformKey = when {
 		name.contains("android", ignoreCase = true) -> "and"
 		name.contains("ios", ignoreCase = true) -> "ios"
-		name == "js" || name == "wasmJs" -> "web"
-		name == "jvm" -> desktopPlatformKey
 		else -> null
 	} ?: return@all
 	compilations.all {
 		val compileTask = compileTaskProvider
 		buildConfigCompiles.getValue(platformKey).add(compileTask)
 		compileTask.configure {
-			inputs.property("fbEnv", fbEnv)
+			inputs.property("fabEnv", fabEnv)
 			inputs.property("authRealmUrl", authRealmUrl.orElse(""))
 			inputs.property("apiUrl", apiUrl.orElse(""))
-			//inputs.property("authPostLoginUrl", authPostLoginUrl.orElse(""))
-			//inputs.property("authPostLogoutUrl", authPostLogoutUrl.orElse(""))
 			doFirst {
 				writeBuildConfig(platformKey)
 			}
@@ -410,38 +305,9 @@ kotlin.targets.all {
 }
 val androidCompiles = buildConfigCompiles.getValue("and")
 val iosCompiles = buildConfigCompiles.getValue("ios")
-val webCompiles = buildConfigCompiles.getValue("web")
 iosCompiles.forEach { compileTask ->
 	compileTask.configure { mustRunAfter(*androidCompiles.toTypedArray()) }
 }
-webCompiles.forEach { compileTask ->
-	compileTask.configure { mustRunAfter(*(androidCompiles + iosCompiles).toTypedArray()) }
-}
-val desktopCompiles = buildConfigCompiles.getValue(desktopPlatformKey)
-desktopCompiles.forEach { compileTask ->
-	compileTask.configure { mustRunAfter(*(androidCompiles + iosCompiles + webCompiles).toTypedArray()) }
-}
-
-compose.desktop {
-	application {
-		mainClass = "no1.farabank.MainKt"
-		nativeDistributions {
-			targetFormats(TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Pkg)
-			packageName = "FaraBank"
-			packageVersion = "1.0.0"
-			description = "FaraBank"
-			vendor = "FaraBank"
-			windows {
-				menuGroup = "FaraBank"
-				upgradeUuid = "a3c1e8f4-6b2d-4e7a-9c15-0d8f2b6a4e71"
-			}
-			macOS {
-				bundleID = "no1.farabank.desktop"
-			}
-		}
-	}
-}
-
 private fun kotlinLiteral(value: String): String {
 	val escaped = value
 		.replace("\\", "\\\\")
